@@ -10,3 +10,23 @@ Arten: Übungsdienst, Atemschutzübung, Einsatzübung, Sonderdienst, Sonstiges.
   [Atemschutzpass](atemschutzpass.md) automatisch als Einsatzübung.
 - Die Liste lässt sich als CSV und als PDF exportieren.
 - In den [Statistiken](statistiken.md) schaltest du zwischen Einsätzen, Übungen und beidem um.
+
+## Übungen importieren
+
+Unter **Übungen → CSV/Excel importieren** übernimmst du viele Übungen auf einmal, etwa aus
+einer alten Tabelle oder aus **Arigon Plus**.
+
+1. CSV- oder Excel-Datei (.xlsx) auswählen und **Vorschau anzeigen** klicken.
+2. In der Vorschau Fehler korrigieren (rot markiert) oder die Zeile abwählen. Art und Ort
+   kannst du oben für alle ausgewählten Zeilen auf einmal setzen.
+3. **Ausgewählte importieren** legt die Übungen an. Solange eine ausgewählte Zeile noch einen
+   Fehler hat, wird nichts importiert.
+
+Erkannte Spalten: `Thema`, `Beginn`, `Ende`, `Art`, `Ort`, `Bemerkungen` (oder `Anmerkung`).
+Datum und Uhrzeit dürfen auch getrennt stehen (`Beginn Datum` und `Beginn Uhr`), wie im
+Arigon-Export. Fehlt die Art, gilt „Übungsdienst“.
+
+- Übungen, die es mit gleichem Beginn und Thema schon gibt, sind vorab abgewählt. Du kannst
+  dieselbe Datei also später noch einmal importieren, ohne Doppelte anzulegen.
+- Arigon-Zeilen mit Status „nicht teilgenommen“ oder „geplant“ sind ebenfalls abgewählt.
+- Der CSV-Export der Übungsliste lässt sich wieder importieren.
