@@ -215,6 +215,22 @@ docker compose --profile signal restart signal
 ```
 Danach den QR-Code-Link aus Schritt 2 erneut öffnen.
 
+#### Fehlersuche: „Name or service not known“
+
+`app` und `signal` hängen nicht im selben Docker-Netz. Prüfen mit
+`docker compose --profile signal exec app getent hosts signal`; kommt keine IP zurück, `signal`
+zusätzlich in das Netz der App hängen (z. B. `networks: [default, proxy]`). Details in der
+[Server-Doku](docs/sysadmin/benachrichtigungen.md#name-or-service-not-known-beim-versand).
+
+#### Fehlersuche: HTTP 429 mit `challenge_tokens`
+
+Signal verlangt ein Captcha. Token aus der Fehlermeldung kopieren, auf
+<https://signalcaptchas.org/challenge/generate.html> das Captcha lösen, den Link hinter
+„Open Signal“ kopieren und im Projektordner `./scripts/signal-captcha.sh` aufrufen. Das Skript
+fragt beides ab und nimmt die Nummer aus der `.env`. Kommt weiter HTTP 428, am Handy mit dieser
+Nummer in Signal eine Nachricht senden und die dort angezeigte Verifizierung lösen, oder bis zu
+24 Stunden warten.
+
 Weitere Kanäle lassen sich im Code in `app/notifier.py` ergänzen (eine Klasse je Kanal).
 
 ## CSV-Import
