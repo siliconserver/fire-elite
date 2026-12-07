@@ -3,6 +3,11 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.28 (2026-12-07)
+- Footer: Impressum, Datenschutz und Freitext verstehen Markdown-Links [Text](url) und Markdown-Bilder ![Beschreibung](url) (#51)
+- Erlaubt sind nur http(s), Pfade auf dem eigenen Server und mailto-Links; HTML wird weiterhin nicht übernommen
+- Admin-Seite und Handbuch erklären das Format
+
 ## 1.27 (2026-12-07)
 - Kopfzeile: Oben rechts neben dem Benutzernamen erscheint das Foto aus der Personalakte klein und rund; ohne Foto steht dort der Anfangsbuchstabe des Benutzernamens in der Akzentfarbe.
 

@@ -199,8 +199,11 @@
     (z.B. <code>https://feuerwehr-beispiel.de/impressum</code>), verlinkt der Footer direkt dorthin. Sonst zeigt Elite
     den Text als eigene Seite unter <a href="/impressum">/impressum</a> bzw. <a href="/datenschutz">/datenschutz</a>,
     erreichbar auch ohne Anmeldung. Leere Felder blenden den Link aus.</p>
-  <p class="muted small">Format: Leerzeile = neuer Absatz, <code># Überschrift</code>, <code>- Aufzählung</code>,
-    <code>**fett**</code>. Web- und E-Mail-Adressen werden automatisch zu Links, HTML wird nicht übernommen.</p>
+  <p class="muted small">Format in allen drei Feldern: Leerzeile = neuer Absatz, <code># Überschrift</code>,
+    <code>- Aufzählung</code>, <code>**fett**</code>. Links und Bilder per Markdown:
+    <code>[Linktext](https://beispiel.de)</code> und <code>![Beschreibung](https://beispiel.de/logo.png)</code>
+    (auch Pfade wie <code>/about</code> und <code>mailto:</code>-Links). Web- und E-Mail-Adressen werden automatisch zu Links.
+    HTML wird nicht übernommen, sondern als Text angezeigt.</p>
   <form method="post" action="/admin/footer" class="form-grid">
     <label class="full">Impressum (Text oder Link)
       <textarea name="footer_impressum" rows="8" placeholder="# Angaben gemäß § 5 DDG&#10;Max Mustermann&#10;Musterstraße 1&#10;12345 Musterstadt&#10;&#10;# Kontakt&#10;E-Mail: max@beispiel.de">{{ settings.footer_impressum or '' }}</textarea>
