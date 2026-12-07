@@ -3,6 +3,11 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.30 (2026-12-07)
+- Neues Skript scripts/signal-captcha.sh: fragt Token und Captcha-Link ab und löst damit die Signal-Sperre „429 rate limit“
+- Fehlersuche „Name or service not known“: app und signal müssen im selben Docker-Netz hängen (Prüfung mit getent hosts signal)
+- Fehlersuche HTTP 429/428: Captcha per Skript, sonst in der Signal-App am Handy verifizieren oder bis zu 24 h warten
+
 ## 1.29 (2026-12-07)
 - Doku Signal: Vor dem ersten Start `data/signal` anlegen und an uid 1000 geben (`chown -R 1000:1000`), sonst startet der Container ständig neu
 - Neue Fehlersuche für „Connection reset“ auf 127.0.0.1:8087 und „Couldn't persist jsonrpc2.yaml … permission denied“

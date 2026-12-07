@@ -63,3 +63,50 @@ mkdir -p data/signal && sudo chown -R 1000:1000 data/signal
 docker compose --profile signal restart signal
 ```
 Danach den QR-Code-Link aus Schritt 2 erneut öffnen.
+
+### „Name or service not known“ beim Versand
+
+Symptom: Der Testversand im Profil oder das Log der App (`docker compose logs app`) meldet
+`[Errno -2] Name or service not known`.
+
+Ursache: `app` und `signal` hängen nicht im selben Docker-Netz, deshalb findet die App den
+Namen `signal` nicht. Das passiert z. B., wenn `app` nur in einem externen Netz des
+Reverse-Proxys hängt (etwa `proxy`) und `signal` nur im Standardnetz `fire-elite_default`.
+
+Prüfen:
+```bash
+docker compose --profile signal exec app getent hosts signal
+```
+Kommt keine IP-Adresse zurück, den Dienst `signal` zusätzlich in das Netz der App hängen, z. B.
+in einer `docker-compose.override.yml`:
+```yaml
+services:
+  signal:
+    networks:
+      - default
+      - proxy
+```
+Danach `docker compose --profile signal up -d`. Achtung: `docker compose config` zeigt den
+Dienst `signal` nur mit `--profile signal` an.
+
+### HTTP 429 „rate limit“ mit `challenge_tokens`
+
+Symptom: Der Versand scheitert mit Status 429 und einer Meldung, die `challenge_tokens`
+enthält. Signal verlangt dann ein Captcha für die Absendernummer.
+
+Lösung mit dem Skript [`scripts/signal-captcha.sh`](https://github.com/siliconserver/fire-elite/blob/main/scripts/signal-captcha.sh):
+
+1. Den Token aus der Fehlermeldung kopieren (die Zeichenkette in `challenge_tokens`).
+2. <https://signalcaptchas.org/challenge/generate.html> öffnen, das Captcha lösen und den Link
+   hinter „Open Signal“ kopieren (Rechtsklick → Link kopieren, beginnt mit `signalcaptcha://`).
+3. Im Projektordner aufrufen und beides einfügen:
+   ```bash
+   ./scripts/signal-captcha.sh
+   ```
+   Das Skript liest die Nummer aus `SIGNAL_NUMBER` in der `.env`, entfernt Leerzeichen und
+   Umbrüche und schickt beides an `http://127.0.0.1:8087/v1/accounts/<nummer>/rate-limit-challenge`.
+   Einen anderen Port setzt du mit `SIGNAL_PORT=… ./scripts/signal-captcha.sh`.
+
+Kommt danach weiter HTTP 428 zurück: Am Handy mit dieser Nummer in der Signal-App eine
+Nachricht senden und die Verifizierung lösen, die Signal dort anzeigt. Danach klappt der
+Versand wieder. Alternativ bis zu 24 Stunden ohne weitere Versuche warten.
