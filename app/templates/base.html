@@ -48,7 +48,8 @@
   </div>
   <div class="nav-user">
     <div class="nav-dropdown">
-      <span>{{ user.username }} <span class="role-badge">{{ "elite-admin" if user.elite else user.role.value }}</span></span>
+      {% set foto = kopf_foto(user) %}
+      <span class="nav-user-name">{% if foto %}<img class="nav-avatar" src="{{ foto }}" alt="" width="28" height="28">{% else %}<span class="nav-avatar nav-avatar-initial" aria-hidden="true">{{ (user.username or "?")[:1] | upper }}</span>{% endif %}{{ user.username }} <span class="role-badge">{{ "elite-admin" if user.elite else user.role.value }}</span></span>
       <div class="nav-dropdown-menu">
         <a href="/profile">Profil</a>
       </div>

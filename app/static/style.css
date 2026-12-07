@@ -132,6 +132,17 @@ a:hover { text-decoration: underline; }
 .nav-user .nav-dropdown-menu { left: auto; right: 0; }
 
 .nav-user { display: flex; align-items: center; gap: 1rem; color: var(--text-muted); font-size: 0.9rem; }
+.nav-user-name { display: inline-flex; align-items: center; gap: 0.5rem; }
+.nav-avatar {
+  width: 28px; height: 28px; flex: none;
+  border-radius: 50%; object-fit: cover;
+  border: 1px solid var(--border); background: var(--bg-alt);
+}
+.nav-avatar-initial {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; border-color: transparent;
+  font-size: 0.8rem; font-weight: 600; line-height: 1;
+}
 .role-badge {
   background: var(--border);
   color: var(--text);

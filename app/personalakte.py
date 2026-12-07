@@ -436,6 +436,27 @@ def delete_foto(akte):
         akte.foto = None
 
 
+def kopf_foto(user):
+    """URL des Personalakte-Fotos für die Kopfzeile oder None.
+
+    Der Dateiname steht in der URL, damit ein neues Foto sofort erscheint und
+    der Browser das alte nicht aus dem Cache nimmt."""
+    if not user or getattr(user, "elite", False) or not user.tenant_id:
+        return None
+    import tenancy
+
+    db = tenancy.tenant_session(user.tenant_id)
+    try:
+        foto = db.query(models.Personalakte.foto).scalar()
+    except Exception:
+        return None
+    finally:
+        db.close()
+    if not foto:
+        return None
+    return f"/personalakte/foto?v={foto}"
+
+
 def foto_path(akte) -> Path:
     if not akte.foto:
         raise FileNotFoundError
