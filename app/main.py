@@ -193,6 +193,7 @@ templates.env.globals["update_status"] = lambda: updates.status(APP_VERSION)
 # Footer (Issue #51) und Doku-Link zur jeweiligen Seite (Issue #50)
 templates.env.globals["footer_info"] = rechtliches.footer
 templates.env.globals["doku_link"] = rechtliches.doku_link
+templates.env.globals["kopf_foto"] = personalakte.kopf_foto
 
 
 class EliteRedirect(Exception):

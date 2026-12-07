@@ -5,7 +5,9 @@ Die Personalakte sammelt alles zu deiner Feuerwehrlaufbahn. Sie speist auch den
 
 ## Stammdaten und Foto
 
-Name, Geburtsdatum, Feuerwehr, Eintritt und ein Foto.
+Name, Geburtsdatum, Feuerwehr, Eintritt und ein Foto. Das Foto erscheint
+außerdem klein und rund oben rechts neben deinem Benutzernamen; ohne Foto steht
+dort der Anfangsbuchstabe deines Benutzernamens.
 
 ## Lehrgänge und Qualifikationen
 
