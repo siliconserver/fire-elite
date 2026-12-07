@@ -171,17 +171,22 @@ Signal hat keine offizielle Schnittstelle. Elite nutzt dafür den Container
 [signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api), der in
 der `docker-compose.yml` schon vorbereitet ist und nur bei Bedarf startet.
 
-1. Signal-Container starten:
+1. Datenordner anlegen und dem Container-Benutzer (uid 1000) geben, dann den
+   Signal-Container starten:
    ```bash
+   mkdir -p data/signal && sudo chown -R 1000:1000 data/signal
    docker compose --profile signal up -d
    ```
+   Ohne diesen Schritt legt Docker den Ordner als root an und der Container startet
+   ständig neu (siehe [Fehlersuche](#fehlersuche-signal)).
 2. Ein Signal-Konto als Absender verknüpfen: Auf dem Server
    `http://localhost:8087/v1/qrcodelink?device_name=fire-elite` im Browser öffnen
    (oder per SSH-Tunnel, der Port ist nur lokal erreichbar) und den QR-Code in
    der Signal-App unter **Einstellungen → Verknüpfte Geräte** scannen.
-   Die Nachrichten kommen dann von dieser Nummer. Wer dafür nicht seine eigene
-   Nummer nehmen will, verknüpft ein Zweithandy oder eine eigene Signal-Nummer.
-   An die eigene Nummer geschickte Reports landen in Signal unter „Notiz an mich“.
+   Die Nachrichten kommen dann von dieser Nummer. Am besten bekommt Elite eine
+   eigene Nummer (Zweithandy oder Zweit-SIM). Verknüpfst du deine eigene Nummer,
+   landen Nachrichten an dich selbst nur in „Notiz an mich“, und zwar **ohne
+   Push-Benachrichtigung**; alle anderen bekommen sie ganz normal.
 3. In der `.env` eintragen und neu starten:
    ```
    SIGNAL_API_URL=http://signal:8080
@@ -192,6 +197,23 @@ der `docker-compose.yml` schon vorbereitet ist und nur bei Bedarf startet.
    ```
    Das `--profile signal` muss ab jetzt auch beim Aktualisieren mit angegeben werden.
 4. Jede Person trägt im Profil ihre Handynummer ein und hakt „Wochenreport per Signal“ an.
+
+<a id="fehlersuche-signal"></a>
+#### Fehlersuche: Signal-Container startet ständig neu
+
+Symptom: `http://localhost:8087/...` antwortet mit „Connection reset“ (z. B. `curl: (56) Recv failure: Connection reset by peer`),
+`docker compose ps` zeigt den Dienst `signal` als „Restarting“ und `docker compose logs signal`
+enthält `Couldn't persist jsonrpc2.yaml` mit `permission denied`.
+
+Ursache: Fehlt `data/signal` beim ersten Start, legt Docker den Ordner als `root` an. Der
+Container läuft aber als Benutzer mit der uid 1000 und darf dort nichts schreiben.
+
+Lösung:
+```bash
+mkdir -p data/signal && sudo chown -R 1000:1000 data/signal
+docker compose --profile signal restart signal
+```
+Danach den QR-Code-Link aus Schritt 2 erneut öffnen.
 
 Weitere Kanäle lassen sich im Code in `app/notifier.py` ergänzen (eine Klasse je Kanal).
 
