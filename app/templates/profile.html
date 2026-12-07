@@ -99,6 +99,16 @@
   {% endif %}
 </section>
 
+<section id="benutzername" class="panel full-panel">
+  <h2>Benutzername</h2>
+  <p class="muted">Mit diesem Namen meldest du dich an. Groß-/Kleinschreibung spielt beim Anmelden keine Rolle.
+    {% if not user.elite %}Oben rechts steht dein Vorname aus der Personalakte, solange dort ein Name eingetragen ist.{% endif %}</p>
+  <form method="post" action="/profile/username" class="inline-form">
+    <input type="text" name="username" value="{{ user.username }}" required maxlength="64" pattern="\S+" title="Ohne Leerzeichen" autocomplete="username">
+    <button type="submit" class="btn">Benutzernamen ändern</button>
+  </form>
+</section>
+
 <section class="panel full-panel">
   <h2>Passwort ändern</h2>
   <form method="post" action="/profile/password" class="form-grid">

@@ -436,25 +436,54 @@ def delete_foto(akte):
         akte.foto = None
 
 
-def kopf_foto(user):
-    """URL des Personalakte-Fotos für die Kopfzeile oder None.
+# Anreden und Titel, die vor dem Vornamen stehen können
+_TITEL = {"herr", "frau", "dr", "prof", "dipl", "ing"}
 
-    Der Dateiname steht in der URL, damit ein neues Foto sofort erscheint und
-    der Browser das alte nicht aus dem Cache nimmt."""
-    if not user or getattr(user, "elite", False) or not user.tenant_id:
+
+def vorname(name):
+    """Vorname aus dem Namen der Personalakte oder None.
+
+    „Max Mustermann“ → Max, „Mustermann, Max“ → Max, „Dr. Max Mustermann“ → Max.
+    Ein einzelnes Wort gilt als Vorname."""
+    name = (name or "").strip()
+    if not name:
         return None
+    if "," in name:
+        rest = name.split(",", 1)[1].strip()
+        name = rest or name.split(",", 1)[0].strip()
+    teile = [t for t in name.split() if t.rstrip(".").lower() not in _TITEL and not t.endswith(".")]
+    return teile[0] if teile else None
+
+
+def kopfzeile(user):
+    """Foto-URL und Anzeigename für die Kopfzeile oben rechts.
+
+    Der Name ist der Vorname aus der Personalakte, sonst der Benutzername.
+    Der Dateiname des Fotos steht in der URL, damit ein neues Foto sofort
+    erscheint und der Browser das alte nicht aus dem Cache nimmt."""
+    ergebnis = {"foto": None, "name": user.username if user else ""}
+    if not user or getattr(user, "elite", False) or not user.tenant_id:
+        return ergebnis
     import tenancy
 
     db = tenancy.tenant_session(user.tenant_id)
     try:
-        foto = db.query(models.Personalakte.foto).scalar()
+        akte = db.query(models.Personalakte.name, models.Personalakte.foto).first()
     except Exception:
-        return None
+        return ergebnis
     finally:
         db.close()
-    if not foto:
-        return None
-    return f"/personalakte/foto?v={foto}"
+    if not akte:
+        return ergebnis
+    if akte.foto:
+        ergebnis["foto"] = f"/personalakte/foto?v={akte.foto}"
+    ergebnis["name"] = vorname(akte.name) or user.username
+    return ergebnis
+
+
+def kopf_foto(user):
+    """URL des Personalakte-Fotos für die Kopfzeile oder None."""
+    return kopfzeile(user)["foto"]
 
 
 def foto_path(akte) -> Path:

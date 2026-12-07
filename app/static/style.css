@@ -637,3 +637,7 @@ details.akte-edit[open] > summary.btn:hover { background: var(--border-hover); }
 .quelle-switch a { padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text); }
 .quelle-switch a:hover { text-decoration: none; border-color: var(--accent); }
 .quelle-switch a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Benutzer umbenennen in Einstellungen und Elite-Admin (1.31) */
+details.rename-user > summary { margin: 0.2rem 0 0; font-size: 0.8rem; }
+details.rename-user .inline-form input { min-width: 10rem; }

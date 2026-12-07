@@ -3,6 +3,13 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.31 (2026-12-07)
+- Kopfzeile: Oben rechts steht jetzt der Vorname aus der Personalakte statt des Benutzernamens („Mustermann, Max“ wird zu „Max“); ohne Namen in der Akte bleibt es der Benutzername
+- Benutzername änderbar: selbst im Profil, als Admin in den Einstellungen unter „umbenennen“ und als Elite-Admin bei den Mandanten-Benutzern
+- Benutzernamen sind ohne Groß-/Kleinschreibung eindeutig; Anlegen und Umbenennen prüfen das mit verständlicher Meldung, die Datenbank bekommt einen passenden eindeutigen Index
+- Anmelden: Groß-/Kleinschreibung beim Benutzernamen spielt keine Rolle mehr
+- Nach dem Umbenennen bleibt man angemeldet; Sitzung, 2FA, Telegram und Benachrichtigungen hängen an der Benutzer-ID
+
 ## 1.30 (2026-12-07)
 - Neues Skript scripts/signal-captcha.sh: fragt Token und Captcha-Link ab und löst damit die Signal-Sperre „429 rate limit“
 - Fehlersuche „Name or service not known“: app und signal müssen im selben Docker-Netz hängen (Prüfung mit getent hosts signal)

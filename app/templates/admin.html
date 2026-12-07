@@ -30,7 +30,15 @@
       <tbody>
       {% for u in users_by_tenant.get(t.id, []) %}
         <tr>
-          <td>{{ u.username }}</td>
+          <td>{{ u.username }}
+            <details class="rename-user">
+            <summary>umbenennen</summary>
+            <form method="post" action="/admin/users/{{ u.id }}/username" class="inline-form">
+              <input type="text" name="username" value="{{ u.username }}" required maxlength="64" pattern="\S+" title="Ohne Leerzeichen" autocomplete="off">
+              <button type="submit" class="btn-secondary">Speichern</button>
+            </form>
+          </details>
+          </td>
           <td><span class="role-badge">{{ u.role.value }}</span></td>
           <td>
             {% if u.role.value == "admin" %}

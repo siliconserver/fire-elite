@@ -16,6 +16,12 @@ kannst du ein neues Passwort setzen (mindestens 8 Zeichen). Gib es dem Admin auf
 Weg weiter; er sollte es im Profil sofort ändern. Passwörter von Viewern setzt der Admin des
 Mandanten selbst.
 
+## Benutzer umbenennen
+
+Unter jedem Benutzernamen öffnet **umbenennen** ein Feld für den neuen Namen, z.B. bei einem
+Tippfehler beim Anlegen. Benutzernamen sind über alle Mandanten eindeutig, Groß-/Kleinschreibung
+zählt nicht. Deinen eigenen Namen änderst du im Profil.
+
 ## Umbenennen oder löschen
 
 Unter **Umbenennen oder löschen** am Mandanten:
