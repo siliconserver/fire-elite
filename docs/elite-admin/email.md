@@ -8,7 +8,8 @@ Jahresrückblicke per Mail.
 | Server | z.B. `smtp.beispiel.de` |
 | Verschlüsselung | STARTTLS (meist Port 587), SSL/TLS (meist Port 465) oder keine |
 | Port | leer = passend zur Verschlüsselung |
-| Absender | Adresse, von der die Mails kommen |
+| Absendername | Name, der beim Empfänger als Absender erscheint, z. B. „ELITE“; leer = nur die Adresse |
+| Absenderadresse | Adresse, von der die Mails kommen; „ELITE <devnull@beispiel.de>“ wird beim Speichern in Name und Adresse zerlegt |
 | Benutzer / Passwort | Zugang zum Server; leeres Passwortfeld behält das gespeicherte |
 
 Mit **Testmail schicken** prüfst du die Einstellungen; eine Fehlermeldung des Servers

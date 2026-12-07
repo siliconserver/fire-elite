@@ -185,6 +185,7 @@ class Settings(Base):
     smtp_user = Column(String(255), nullable=True)
     smtp_password = Column(String(255), nullable=True)
     smtp_from = Column(String(255), nullable=True)
+    smtp_from_name = Column(String(255), nullable=True)  # Anzeigename, z. B. „ELITE“
     smtp_tls = Column(String(8), nullable=True)  # starttls, ssl, none
     # Footer (Issue #51), nur in der globalen Zeile: Impressum und Datenschutz
     # als eigene Seite (Text) oder Link (URL), Freitext direkt im Footer

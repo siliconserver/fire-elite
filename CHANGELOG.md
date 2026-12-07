@@ -3,6 +3,10 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.26 (2026-12-07)
+- E-Mail: Neues Feld „Absendername“ beim Elite-Admin unter „E-Mail“ und SMTP_FROM_NAME in der .env, damit Mails z. B. als „ELITE <devnull@beispiel.de>“ ankommen; Umlaute im Namen werden korrekt kodiert
+- E-Mail: Ein Absender im Format „Name <adresse>“ funktioniert jetzt sowohl beim Elite-Admin als auch in SMTP_FROM; an den Mailserver geht als Absender nur die reine Adresse
+
 ## 1.25 (2026-12-07)
 - Personalakte: „Stammdaten und Foto bearbeiten“, „+ Lehrgang eintragen“, „+ Führerschein eintragen“, „+ Nachweis eintragen“ und „+ Verpflichtung, Beförderung, … eintragen“ sind jetzt gefüllte Buttons im Stil von „+ Neuer Einsatz“ statt Textlinks; aufgeklappt wird der Button grau.
 - Atemschutzpass: „+ Neuer Eintrag in der Personalakte“ hat dieselbe Buttongröße wie „+ Neuer Einsatz“ und „+ Neue Übung“.

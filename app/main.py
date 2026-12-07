@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 from datetime import date, datetime
+from email.utils import parseaddr
 
 import pyotp
 import qrcode
@@ -293,6 +294,7 @@ def migrate_schema():
         conn.execute(text("ALTER TABLE settings ADD COLUMN IF NOT EXISTS bundesland VARCHAR(4)"))
         for col, typ in (("smtp_host", "VARCHAR(255)"), ("smtp_port", "INTEGER"), ("smtp_user", "VARCHAR(255)"),
                          ("smtp_password", "VARCHAR(255)"), ("smtp_from", "VARCHAR(255)"),
+                         ("smtp_from_name", "VARCHAR(255)"),
                          ("smtp_tls", "VARCHAR(8)"), ("rueckblick_gesendet", "INTEGER"),
                          ("footer_impressum", "TEXT"), ("footer_datenschutz", "TEXT"),
                          ("footer_freitext", "TEXT")):
@@ -2126,6 +2128,7 @@ def admin_smtp(
     smtp_port: str = Form(""),
     smtp_tls: str = Form("starttls"),
     smtp_from: str = Form(""),
+    smtp_from_name: str = Form(""),
     smtp_user: str = Form(""),
     smtp_password: str = Form(""),
     smtp_password_clear: str = Form(None),
@@ -2143,7 +2146,12 @@ def admin_smtp(
     except ValueError:
         settings.smtp_port = None
     settings.smtp_tls = smtp_tls if smtp_tls in emailer.TLS_MODES else "starttls"
-    settings.smtp_from = smtp_from.strip() or None
+    # „Name <adresse>“ im Absenderfeld wird in Name und Adresse zerlegt
+    from_name, from_addr = parseaddr(smtp_from.strip())
+    if not from_addr or "@" not in from_addr:
+        from_name, from_addr = "", smtp_from.strip()
+    settings.smtp_from = from_addr or None
+    settings.smtp_from_name = smtp_from_name.strip() or from_name.strip() or None
     settings.smtp_user = smtp_user.strip() or None
     if smtp_password_clear:
         settings.smtp_password = None
