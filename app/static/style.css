@@ -177,6 +177,8 @@ a:hover { text-decoration: underline; }
 .footer a { color: var(--text-muted); }
 .footer a:hover { color: var(--accent); }
 .footer-freitext { flex-basis: 100%; }
+.footer-freitext img { max-height: 2.5rem; max-width: 100%; vertical-align: middle; }
+.rechtstext img { max-width: 100%; height: auto; }
 .rechtstext h2 { margin-top: 1.2rem; }
 .rechtstext h2:first-child, .rechtstext h3:first-child { margin-top: 0; }
 .rechtstext h3 { font-size: 1rem; margin: 1rem 0 0.4rem; }

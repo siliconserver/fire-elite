@@ -23,8 +23,15 @@ _CACHE_SEKUNDEN = 60
 _cache = {"zeit": 0.0, "daten": None}
 
 _URL_RE = re.compile(r"^https?://\S+$")
-_LINK_RE = re.compile(r"(https?://[^\s<>\"']+[^\s<>\"'.,;:!?)\]])|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)")
+_LINK_RE = re.compile(r"(https?://[^\s<>\"'\x00]+[^\s<>\"'\x00.,;:!?)\]])|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)")
 _FETT_RE = re.compile(r"\*\*(.+?)\*\*")
+# Markdown-Bild ![alt](url) und Markdown-Link [Text](url), optional mit "Titel"
+_MD_RE = re.compile(r'(!?)\[([^\]\n]*)\]\(\s*([^\s)]+)(?:\s+"([^"\n]*)")?\s*\)')
+# Erlaubte Ziele: http(s), mailto (nur Links) und Pfade auf diesem Server.
+# javascript:, data: usw. werden nicht verlinkt.
+_SICHER_EXTERN_RE = re.compile(r"^https?://[^\s<>\"']+$", re.IGNORECASE)
+_SICHER_MAIL_RE = re.compile(r"^mailto:[^\s<>\"']+$", re.IGNORECASE)
+_SICHER_PFAD_RE = re.compile(r"^/(?!/)[^\s<>\"'\\]*$")
 
 
 def _ist_url(text: str) -> bool:
@@ -83,7 +90,7 @@ def footer() -> dict:
     }
 
 
-def _verlinken(roh: str) -> str:
+def _auto_links(roh: str) -> str:
     """Escaped den Text und macht aus Web- und E-Mail-Adressen Links."""
     teile, pos = [], 0
     for m in _LINK_RE.finditer(roh):
@@ -98,12 +105,53 @@ def _verlinken(roh: str) -> str:
     return "".join(teile)
 
 
+def sicheres_ziel(url: str, bild: bool = False):
+    """URL, wenn sie als Link- oder Bildziel erlaubt ist, sonst None."""
+    url = url.strip()
+    if _SICHER_EXTERN_RE.match(url) or _SICHER_PFAD_RE.match(url):
+        return url
+    if not bild and _SICHER_MAIL_RE.match(url):
+        return url
+    return None
+
+
+def _md_element(m) -> str | None:
+    bild, text, url, titel = m.group(1) == "!", m.group(2), m.group(3), m.group(4)
+    ziel = sicheres_ziel(url, bild=bild)
+    if ziel is None:
+        return None
+    ziel = html.escape(ziel)
+    titel_attr = f' title="{html.escape(titel)}"' if titel else ""
+    if bild:
+        return f'<img src="{ziel}" alt="{html.escape(text)}"{titel_attr} loading="lazy">'
+    extern = ziel.lower().startswith(("http://", "https://"))
+    ziel_attr = ' rel="noopener" target="_blank"' if extern else ""
+    return f'<a href="{ziel}"{titel_attr}{ziel_attr}>{_fett(html.escape(text or url))}</a>'
+
+
+def _verlinken(roh: str) -> str:
+    """Escaped den Text; Markdown-Links/-Bilder sowie Web- und E-Mail-Adressen
+    werden zu Links bzw. Bildern. Unsichere Ziele bleiben als Text stehen."""
+    roh = roh.replace("\x00", "")
+    elemente = []
+
+    def platzhalter(m):
+        element = _md_element(m)
+        if element is None:
+            return m.group(0)
+        elemente.append(element)
+        return f"\x00{len(elemente) - 1}\x00"
+
+    text = _auto_links(_MD_RE.sub(platzhalter, roh))
+    return re.sub(r"\x00(\d+)\x00", lambda m: elemente[int(m.group(1))], text)
+
+
 def _fett(escaped: str) -> str:
     return _FETT_RE.sub(r"<strong>\1</strong>", escaped)
 
 
 def inline(text: str) -> Markup:
-    """Freitext für den Footer: Links und **fett**, Zeilenumbrüche bleiben."""
+    """Freitext für den Footer: Links, Bilder und **fett**, Zeilenumbrüche bleiben."""
     zeilen = [_verlinken(z.strip()) for z in text.splitlines() if z.strip()]
     return Markup("<br>".join(zeilen))
 
@@ -111,8 +159,9 @@ def inline(text: str) -> Markup:
 def als_html(text: str) -> Markup:
     """Einfaches Format für Impressum und Datenschutz: Leerzeile = neuer Absatz,
     Zeile mit # / ## = Überschrift, - am Zeilenanfang = Aufzählung,
-    **fett**, Webadressen und E-Mail-Adressen werden zu Links. HTML wird nicht
-    übernommen, sondern als Text angezeigt."""
+    **fett**, [Text](url) = Link, ![Beschreibung](url) = Bild, Webadressen und
+    E-Mail-Adressen werden zu Links. HTML wird nicht übernommen, sondern als Text
+    angezeigt."""
     teile = []
     for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n").strip()):
         zeilen = [z.rstrip() for z in block.split("\n") if z.strip()]
