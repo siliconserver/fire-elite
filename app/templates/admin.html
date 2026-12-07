@@ -107,8 +107,11 @@
     <label>Port (leer = passend zur Verschlüsselung)
       <input type="number" name="smtp_port" min="1" max="65535" value="{{ settings.smtp_port or '' }}">
     </label>
-    <label>Absender
-      <input type="email" name="smtp_from" value="{{ settings.smtp_from or '' }}" placeholder="fire-elite@beispiel.de">
+    <label>Absendername (leer = nur Adresse)
+      <input type="text" name="smtp_from_name" value="{{ settings.smtp_from_name or '' }}" placeholder="Fire Elite" maxlength="255">
+    </label>
+    <label>Absenderadresse
+      <input type="text" name="smtp_from" value="{{ settings.smtp_from or '' }}" placeholder="fire-elite@beispiel.de">
     </label>
     <label>Benutzer
       <input type="text" name="smtp_user" value="{{ settings.smtp_user or '' }}" autocomplete="off">

@@ -26,6 +26,7 @@ fire_elite_smtp_host: ""
 fire_elite_smtp_port: 587
 fire_elite_smtp_user: ""
 fire_elite_smtp_from: ""
+fire_elite_smtp_from_name: ""
 fire_elite_smtp_use_tls: true
 
 # Set administrator source CIDRs before managing the host firewall.
