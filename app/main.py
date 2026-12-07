@@ -28,6 +28,7 @@ import auth
 import backup
 import crud
 import csv_import
+import uebung_import
 import models
 import notifier
 import pictures
@@ -1422,6 +1423,66 @@ def uebungen_export_csv(request: Request, db: Session = Depends(get_db)):
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+def _uebung_import_context(request: Request, user, rows=None, error=None, columns=None):
+    return {
+        "request": request,
+        "user": user,
+        "rows": rows,
+        "error": error,
+        "columns": columns or [],
+        "arten": models.UEBUNG_ARTEN,
+        "fehler": sum(1 for r in rows or [] if r["errors"] and r["use"]),
+    }
+
+
+@app.get("/uebungen/import", response_class=HTMLResponse)
+def uebungen_import_form(request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    return templates.TemplateResponse("uebungen_import.html", _uebung_import_context(request, user))
+
+
+@app.post("/uebungen/import", response_class=HTMLResponse)
+async def uebungen_import_preview(request: Request, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    """Schritt 1: Datei lesen und als korrigierbare Vorschau zeigen."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    content = await file.read()
+    try:
+        parsed = uebung_import.parse_file(db, file.filename or "", content)
+    except uebung_import.UebungImportError as exc:
+        return templates.TemplateResponse(
+            "uebungen_import.html", _uebung_import_context(request, user, error=str(exc)), status_code=400
+        )
+    return templates.TemplateResponse(
+        "uebungen_import.html", _uebung_import_context(request, user, parsed["rows"], columns=parsed["columns"])
+    )
+
+
+@app.post("/uebungen/import/save", response_class=HTMLResponse)
+async def uebungen_import_save(request: Request, db: Session = Depends(get_db)):
+    """Schritt 2: korrigierte Vorschau übernehmen (alles oder nichts)."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    form = await request.form(max_fields=uebung_import.MAX_ROWS * 16)
+    rows = uebung_import.rows_from_form(form)
+    try:
+        count = uebung_import.import_rows(db, rows)
+    except uebung_import.UebungImportError as exc:
+        db.rollback()
+        return templates.TemplateResponse(
+            "uebungen_import.html", _uebung_import_context(request, user, rows, error=str(exc)), status_code=400
+        )
+    request.session["flash"] = f"{count} {'Übung' if count == 1 else 'Übungen'} importiert."
+    return RedirectResponse("/uebungen", status_code=303)
 
 
 @app.get("/uebungen/new", response_class=HTMLResponse)

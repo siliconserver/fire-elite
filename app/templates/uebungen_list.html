@@ -7,6 +7,7 @@
 <div class="actions no-print" style="margin-bottom:1rem;">
   {% if user.role.value == "admin" %}
   <a href="/uebungen/new" class="btn">+ Neue Übung</a>
+  <a href="/uebungen/import" class="btn-secondary">CSV/Excel importieren</a>
   {% endif %}
   <a href="/uebungen/export.csv" class="btn-secondary" download>Als CSV exportieren</a>
   {{ pdf_button("Fire Elite Übungen") }}

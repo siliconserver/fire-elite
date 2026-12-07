@@ -3,6 +3,14 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.32 (2026-12-07)
+- Übungen importieren (#42): Neuer Knopf „CSV/Excel importieren“ in der Übungsliste, liest .csv und .xlsx
+- Erkennt deutsche Spaltennamen (Thema, Beginn, Ende, Art, Ort, Bemerkungen), den eigenen CSV-Export und den Teilnehmer-Export aus Arigon Plus (Beginn Datum/Uhr, Ende Datum/Uhr, Status, Anmerkung, PA)
+- Vorschau vor dem Import: Thema, Zeiten, Art, Ort und Bemerkung direkt in der Tabelle korrigieren, Zeilen an- und abwählen, Art und Ort für alle ausgewählten Zeilen auf einmal setzen
+- Fehler wie unbekannte Art, fehlende Zeiten oder Ende vor Beginn sind rot markiert; importiert wird erst, wenn alle ausgewählten Zeilen passen
+- Schon vorhandene Übungen (gleicher Beginn und Thema), Dubletten in der Datei und Arigon-Zeilen mit Status „nicht teilgenommen“ oder „geplant“ sind vorab abgewählt
+- Fehlt die Art, gilt „Übungsdienst“; Zeiten ohne Zeitzone gelten als deutsche Ortszeit
+
 ## 1.31 (2026-12-07)
 - Kopfzeile: Oben rechts steht jetzt der Vorname aus der Personalakte statt des Benutzernamens („Mustermann, Max“ wird zu „Max“); ohne Namen in der Akte bleibt es der Benutzername
 - Benutzername änderbar: selbst im Profil, als Admin in den Einstellungen unter „umbenennen“ und als Elite-Admin bei den Mandanten-Benutzern

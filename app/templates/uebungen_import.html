@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Übungen importieren{% endblock %}
+{% block content %}
+<h1>Übungen importieren</h1>
+
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+{% if rows is none %}
+<section class="panel full-panel">
+  <p>Lade eine CSV- oder Excel-Datei (.xlsx) hoch. Du siehst danach eine Vorschau, in der du
+    Fehler direkt korrigieren und einzelne Zeilen abwählen kannst. Erst „Importieren“ legt die Übungen an.</p>
+  <ul class="muted">
+    <li>Erkannt werden die Spalten <code>Thema</code>, <code>Beginn</code>, <code>Ende</code>, <code>Art</code>,
+      <code>Ort</code> und <code>Bemerkungen</code>, ebenso der CSV-Export von Elite.</li>
+    <li>Der Teilnehmer-Export aus <strong>Arigon Plus</strong> (<code>Beginn Datum</code>, <code>Beginn Uhr</code>,
+      <code>Ende Datum</code>, <code>Ende Uhr</code>, <code>Status</code>, <code>Anmerkung</code>) geht direkt als .xlsx oder .csv.</li>
+    <li>Fehlt die Art, wird „Übungsdienst“ angenommen. Zeiten ohne Zeitzone gelten als deutsche Ortszeit.</li>
+    <li>Übungen mit gleichem Beginn und Thema, die es schon gibt, sind vorab abgewählt.</li>
+  </ul>
+  <form method="post" action="/uebungen/import" enctype="multipart/form-data" class="form-grid" style="margin-top:1rem;">
+    <label class="full">Datei
+      <input type="file" name="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+    </label>
+    <div class="full actions">
+      <button type="submit" class="btn">Vorschau anzeigen</button>
+      <a href="/uebungen" class="btn-secondary">Abbrechen</a>
+    </div>
+  </form>
+</section>
+{% else %}
+{% set gewaehlt = rows|selectattr("use")|list|length %}
+<p class="muted">{{ rows|length }} Zeilen gelesen, <strong id="imp-count">{{ gewaehlt }}</strong> ausgewählt{% if fehler %}, <strong style="color:var(--bad)">{{ fehler }} mit Fehlern</strong>{% endif %}.
+  Rot markierte Zeilen korrigieren oder abwählen.</p>
+
+<form method="post" action="/uebungen/import/save" id="imp-form">
+  <input type="hidden" name="count" value="{{ rows|length }}">
+
+  <section class="panel full-panel no-print" style="margin-bottom:1rem;">
+    <div class="form-grid">
+      <label>Art für ausgewählte Zeilen
+        <select id="bulk-art">
+          <option value="">—</option>
+          {% for key, label in arten.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Ort für ausgewählte Zeilen ohne Ort
+        <input type="text" id="bulk-ort" placeholder="z.B. Feuerwehrhaus">
+      </label>
+      <div class="full actions">
+        <button type="button" class="btn-secondary" id="bulk-apply">Übernehmen</button>
+        <button type="button" class="btn-secondary" id="only-errors">Nur Fehler zeigen</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="table-wrap">
+  <table class="data-table import-table">
+    <thead>
+      <tr>
+        <th><input type="checkbox" id="imp-all" title="Alle an/aus" {{ "checked" if gewaehlt == rows|length }}></th>
+        <th>Zeile</th>
+        <th>Thema</th>
+        <th>Beginn</th>
+        <th>Ende</th>
+        <th>Art</th>
+        <th>Ort</th>
+        <th>Bemerkung</th>
+        <th>Hinweis</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}{% set i = loop.index0 %}
+      <tr class="{{ 'imp-error' if r.errors and r.use }}{{ ' imp-off' if not r.use }}">
+        <td>
+          <input type="checkbox" class="imp-use" name="r{{ i }}_use" value="1" {{ "checked" if r.use }}>
+          <input type="hidden" name="r{{ i }}_zeile" value="{{ r.zeile }}">
+          <input type="hidden" name="r{{ i }}_art_raw" value="{{ r.art_raw }}">
+          <input type="hidden" name="r{{ i }}_hinweis" value="{{ r.hinweis }}">
+          <input type="hidden" name="r{{ i }}_funktion" value="{{ r.funktion }}">
+          {% if r.angeschnauft %}<input type="hidden" name="r{{ i }}_angeschnauft" value="1">{% endif %}
+          <input type="hidden" name="r{{ i }}_agt" value="{{ r.agt }}">
+          <input type="hidden" name="r{{ i }}_agt_dauer_min" value="{{ r.agt_dauer_min }}">
+        </td>
+        <td class="muted">{{ r.zeile }}</td>
+        <td><input type="text" name="r{{ i }}_thema" value="{{ r.thema }}" maxlength="255"></td>
+        <td><input type="datetime-local" name="r{{ i }}_start" value="{{ r.start }}"></td>
+        <td><input type="datetime-local" name="r{{ i }}_ende" value="{{ r.ende }}"></td>
+        <td>
+          <select name="r{{ i }}_art" class="imp-art">
+            {% if not r.art %}<option value="" selected>„{{ r.art_raw }}“?</option>{% endif %}
+            {% for key, label in arten.items() %}<option value="{{ key }}" {{ "selected" if r.art == key }}>{{ label }}</option>{% endfor %}
+          </select>
+        </td>
+        <td><input type="text" name="r{{ i }}_ort" value="{{ r.ort }}" class="imp-ort" maxlength="255"></td>
+        <td><input type="text" name="r{{ i }}_bemerkung" value="{{ r.bemerkung }}"></td>
+        <td class="wrap small">
+          {% if r.errors and r.use %}<span style="color:var(--bad)">{{ r.errors|join(", ") }}</span>{% elif r.errors %}<span class="muted">{{ r.errors|join(", ") }}</span>{% endif %}
+          {% if r.hinweis %}<span class="muted">{{ r.hinweis }}</span>{% endif %}
+          {% if r.angeschnauft %}<span class="muted">AGT {{ r.agt }}{% if r.agt_dauer_min %} {{ r.agt_dauer_min }} min{% endif %}</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <div class="actions" style="margin-top:1rem;">
+    <button type="submit" class="btn">Ausgewählte importieren</button>
+    <a href="/uebungen/import" class="btn-secondary">Andere Datei</a>
+    <a href="/uebungen" class="btn-secondary">Abbrechen</a>
+  </div>
+</form>
+
+<style>
+  .import-table input[type="text"], .import-table input[type="datetime-local"], .import-table select { min-width: 9rem; padding: 0.25rem 0.4rem; font-size: 0.85rem; }
+  .import-table td { vertical-align: middle; }
+  .import-table tr.imp-error td { background: var(--bad-bg); }
+  .import-table tr.imp-off td { opacity: 0.55; }
+  .import-table.only-errors tbody tr:not(.imp-error) { display: none; }
+</style>
+<script>
+(function () {
+  const table = document.querySelector(".import-table");
+  const boxes = () => Array.from(document.querySelectorAll(".imp-use"));
+  function refresh() {
+    let n = 0;
+    boxes().forEach(b => { b.closest("tr").classList.toggle("imp-off", !b.checked); if (b.checked) n++; });
+    document.getElementById("imp-count").textContent = n;
+  }
+  table.addEventListener("change", e => { if (e.target.classList.contains("imp-use")) refresh(); });
+  document.getElementById("imp-all").addEventListener("change", e => {
+    boxes().forEach(b => { b.checked = e.target.checked; }); refresh();
+  });
+  document.getElementById("bulk-apply").addEventListener("click", () => {
+    const art = document.getElementById("bulk-art").value;
+    const ort = document.getElementById("bulk-ort").value.trim();
+    boxes().filter(b => b.checked).forEach(b => {
+      const tr = b.closest("tr");
+      if (art) tr.querySelector(".imp-art").value = art;
+      const o = tr.querySelector(".imp-ort");
+      if (ort && !o.value.trim()) o.value = ort;
+    });
+  });
+  document.getElementById("only-errors").addEventListener("click", e => {
+    const on = table.classList.toggle("only-errors");
+    e.target.textContent = on ? "Alle zeigen" : "Nur Fehler zeigen";
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}
