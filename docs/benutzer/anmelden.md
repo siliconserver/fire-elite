@@ -1,6 +1,7 @@
 # Anmelden
 
 Öffne die Adresse deines Servers im Browser und melde dich mit Benutzername und Passwort an.
+Beim Benutzernamen spielt Groß-/Kleinschreibung keine Rolle.
 Den ersten Zugang bekommst du vom Admin deines Mandanten oder, beim ersten Admin eines
 Mandanten, vom Elite-Admin.
 

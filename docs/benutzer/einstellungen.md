@@ -23,6 +23,9 @@ versenden** schickt ihn sofort. Damit Mails rausgehen, muss der Elite-Admin eine
 - **Neuen Benutzer anlegen** mit Benutzername, Passwort, optional Handynummer und Rolle
   **Admin** (darf alles) oder **Viewer** (nur lesen).
 - Rolle ändern, Handynummer eintragen, Benutzer löschen.
+- **umbenennen** unter dem Benutzernamen ändert den Anmeldenamen. Der neue Name muss auf dem
+  ganzen Server eindeutig sein (ohne Groß-/Kleinschreibung) und darf keine Leerzeichen enthalten;
+  ist er vergeben, sagt Elite das. Das gilt auch beim Anlegen.
 - **2FA abschalten**, wenn jemand sein Handy verloren hat.
 
 ## Datensicherung

@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request,
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import text
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session, joinedload
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -99,6 +99,7 @@ MESSAGES = {
     "weekly_ok": "Wochenreport wurde verschickt.",
     "user_created": "Benutzer wurde angelegt.",
     "user_exists": "Dieser Benutzername existiert bereits.",
+    "username_updated": "Benutzername wurde geändert.",
     "user_deleted": "Benutzer wurde gelöscht.",
     "user_self": "Du kannst dich nicht selbst löschen.",
     "user_last_admin": "Der letzte Admin kann nicht gelöscht oder herabgestuft werden.",
@@ -194,6 +195,7 @@ templates.env.globals["update_status"] = lambda: updates.status(APP_VERSION)
 templates.env.globals["footer_info"] = rechtliches.footer
 templates.env.globals["doku_link"] = rechtliches.doku_link
 templates.env.globals["kopf_foto"] = personalakte.kopf_foto
+templates.env.globals["kopfzeile"] = personalakte.kopfzeile
 
 
 class EliteRedirect(Exception):
@@ -356,9 +358,28 @@ def _migrate_tenants(conn):
         ))
     for table in ("users", "einsaetze", "einsatzmittel"):
         conn.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{table}_tenant_id ON {table} (tenant_id)"))
+    _ensure_username_lower_index(conn)
 
     if tenant_id is not None:
         pictures.move_legacy_folders(tenant_id)
+
+
+def _ensure_username_lower_index(conn):
+    """Benutzernamen sind ohne Groß-/Kleinschreibung eindeutig (1.31). Gibt es
+    in einer alten Installation schon „Max“ und „max“, bleibt der Index weg und
+    das Log nennt die Namen; die App prüft beim Anlegen und Umbenennen trotzdem."""
+    dupes = conn.execute(text(
+        "SELECT lower(username), string_agg(username, ', ') FROM users "
+        "GROUP BY lower(username) HAVING count(*) > 1"
+    )).all()
+    if dupes:
+        names = "; ".join(row[1] for row in dupes)
+        print(f"Hinweis: Benutzernamen unterscheiden sich nur in Groß-/Kleinschreibung ({names}). "
+              "Bitte einen davon umbenennen, dann wird beim nächsten Start der eindeutige Index angelegt.")
+        return
+    conn.execute(text(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_users_username_lower ON users (lower(username))"
+    ))
 
 
 def ensure_elite_admin(db: Session):
@@ -368,7 +389,7 @@ def ensure_elite_admin(db: Session):
         return
     username = os.environ.get("ELITE_ADMIN_USERNAME", "elite").strip() or "elite"
     password = os.environ.get("ELITE_ADMIN_PASSWORD", "")
-    if db.query(models.User).filter(models.User.username == username).first():
+    if crud.find_user_by_username(db, username):
         print(f"Elite-Admin nicht angelegt: Benutzername '{username}' ist schon vergeben. "
               "Bitte ELITE_ADMIN_USERNAME in der .env ändern.")
         return
@@ -411,7 +432,7 @@ def bootstrap():
             db.flush()
             admin_user = os.environ.get("ADMIN_USERNAME", "admin")
             admin_pw = os.environ.get("ADMIN_PASSWORD", "changeme")
-            if not db.query(models.User).filter(models.User.username == admin_user).first():
+            if not crud.find_user_by_username(db, admin_user):
                 db.add(models.User(
                     username=admin_user,
                     password_hash=auth.hash_password(admin_pw),
@@ -444,6 +465,18 @@ def login_form(request: Request):
     return templates.TemplateResponse("login.html", {"request": request, "error": None})
 
 
+def _login_user(db: Session, username: str):
+    """Benutzer zum eingetippten Namen. Groß-/Kleinschreibung zählt nicht; nur
+    wenn es (aus alten Installationen) mehrere Treffer gibt, muss sie stimmen."""
+    username = (username or "").strip()
+    query = db.query(models.User).execution_options(all_tenants=True)
+    exact = query.filter(models.User.username == username).first()
+    if exact:
+        return exact
+    matches = query.filter(func.lower(models.User.username) == username.lower()).limit(2).all()
+    return matches[0] if len(matches) == 1 else None
+
+
 @app.post("/login")
 def login(
     request: Request,
@@ -451,10 +484,7 @@ def login(
     password: str = Form(...),
     db: Session = Depends(get_db),
 ):
-    user = (
-        db.query(models.User).execution_options(all_tenants=True)
-        .filter(models.User.username == username).first()
-    )
+    user = _login_user(db, username)
     if not user or not auth.verify_password(password, user.password_hash):
         return templates.TemplateResponse(
             "login.html",
@@ -692,6 +722,20 @@ def profile_notifications_test(request: Request, db: Session = Depends(get_db)):
         )
     request.session["flash"] = flash
     return RedirectResponse("/profile#benachrichtigungen", status_code=303)
+
+
+@app.post("/profile/username")
+def profile_username(request: Request, username: str = Form(...), db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    try:
+        crud.rename_user(db, user, username)
+    except ValueError as exc:
+        db.rollback()
+        request.session["flash"] = str(exc)
+        return RedirectResponse("/profile#benutzername", status_code=303)
+    return RedirectResponse("/profile?msg=username_updated#benutzername", status_code=303)
 
 
 @app.post("/profile/password")
@@ -1942,11 +1986,11 @@ def settings_user_new(
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
 
-    if (
-        db.query(models.User).execution_options(all_tenants=True)
-        .filter(models.User.username == username).first()
-    ):
-        return RedirectResponse("/settings?msg=user_exists#benutzer", status_code=303)
+    try:
+        username = crud.check_username(db, username)
+    except ValueError as exc:
+        request.session["flash"] = str(exc)
+        return RedirectResponse("/settings#benutzer", status_code=303)
     normalized_phone = notifier.normalize_phone(phone)
     if normalized_phone is None:
         return RedirectResponse("/settings?msg=phone_invalid#benutzer", status_code=303)
@@ -1961,6 +2005,30 @@ def settings_user_new(
     db.add(new_user)
     db.commit()
     return RedirectResponse("/settings?msg=user_created#benutzer", status_code=303)
+
+
+@app.post("/settings/users/{user_id}/username")
+def settings_user_username(
+    user_id: int,
+    request: Request,
+    username: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+
+    target = db.query(models.User).filter(models.User.id == user_id).first()
+    if not target:
+        raise HTTPException(404, "Nicht gefunden")
+    try:
+        crud.rename_user(db, target, username)
+    except ValueError as exc:
+        db.rollback()
+        request.session["flash"] = str(exc)
+        return RedirectResponse("/settings#benutzer", status_code=303)
+    return RedirectResponse("/settings?msg=username_updated#benutzer", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/role")
@@ -2261,6 +2329,29 @@ def admin_tenant_delete(tenant_id: int, request: Request, confirm_name: str = Fo
     crud.delete_tenant(tenant_id)
     scheduler.reschedule(app.state.scheduler)
     return _admin_redirect("tenant_deleted")
+
+
+@app.post("/admin/users/{user_id}/username")
+def admin_user_username(user_id: int, request: Request, username: str = Form(...),
+                        db: Session = Depends(get_db)):
+    """Benutzernamen eines Mandanten-Benutzers ändern, z.B. bei einem Tippfehler."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_elite(user)
+    target = (
+        db.query(models.User).execution_options(all_tenants=True)
+        .filter(models.User.id == user_id, models.User.tenant_id.isnot(None)).first()
+    )
+    if not target:
+        raise HTTPException(404, "Nicht gefunden")
+    try:
+        crud.rename_user(db, target, username)
+    except ValueError as exc:
+        db.rollback()
+        request.session["flash"] = str(exc)
+        return RedirectResponse("/admin#mandanten", status_code=303)
+    return _admin_redirect("username_updated")
 
 
 @app.post("/admin/users/{user_id}/password")

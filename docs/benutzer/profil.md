@@ -1,6 +1,7 @@
 # Profil
 
-Das Profil erreichst du rechts oben über deinen Benutzernamen.
+Das Profil erreichst du rechts oben über deinen Namen. Dort steht dein Vorname aus der
+[Personalakte](personalakte.md); ist dort noch kein Name eingetragen, dein Benutzername.
 
 ## Darstellung
 
@@ -26,6 +27,14 @@ mich schicken** und **Jahresrückblick testweise an mich schicken** prüfst du, 
 **2FA einrichten** zeigt einen QR-Code. Scanne ihn mit einer Authenticator-App (z.B. Google
 Authenticator, Authy, 2FAS, Aegis) und bestätige mit einem Code. Ab dann fragt die Anmeldung
 zusätzlich nach dem Code. Abschalten geht hier mit deinem Passwort.
+
+## Benutzername ändern
+
+Unter **Benutzername** kannst du deinen Anmeldenamen ändern, z.B. wenn er einen Tippfehler hat
+oder noch `admin` heißt. Er muss eindeutig sein, auch über alle Mandanten des Servers, und darf
+keine Leerzeichen enthalten. Groß-/Kleinschreibung zählt dabei nicht: Gibt es schon `max`, geht
+`Max` nicht. Du bleibst angemeldet; ab dem nächsten Anmelden gilt der neue Name. Passwort,
+Zwei-Faktor-Anmeldung, Benachrichtigungen und alle Daten bleiben, wie sie sind.
 
 ## Passwort ändern
 

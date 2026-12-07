@@ -88,7 +88,15 @@
     <tbody>
     {% for u in users %}
       <tr>
-        <td>{{ u.username }}{% if u.id == user.id %} <span class="muted">(du)</span>{% endif %}</td>
+        <td>{{ u.username }}{% if u.id == user.id %} <span class="muted">(du)</span>{% endif %}
+          <details class="rename-user">
+            <summary>umbenennen</summary>
+            <form method="post" action="/settings/users/{{ u.id }}/username" class="inline-form">
+              <input type="text" name="username" value="{{ u.username }}" required maxlength="64" pattern="\S+" title="Ohne Leerzeichen" autocomplete="off">
+              <button type="submit" class="btn-secondary">Speichern</button>
+            </form>
+          </details>
+        </td>
         <td><span class="role-badge">{{ u.role.value }}</span></td>
         <td>
           <form method="post" action="/settings/users/{{ u.id }}/phone" style="display:inline-flex;gap:0.4rem;align-items:center;">
@@ -127,7 +135,7 @@
 
   <h3>Neuen Benutzer anlegen</h3>
   <form method="post" action="/settings/users/new" class="form-grid">
-    <label>Benutzername<input type="text" name="username" required></label>
+    <label>Benutzername<input type="text" name="username" required maxlength="64" pattern="\S+" title="Ohne Leerzeichen" autocomplete="off"></label>
     <label>Passwort<input type="password" name="password" required></label>
     <label>Handynummer (optional)<input type="tel" name="phone" placeholder="+49 170 1234567"></label>
     <label>Rolle

@@ -74,6 +74,53 @@ def init_tenant(tenant_id: int, admin_email: str = None):
         db.close()
 
 
+# ---------------------------------------------------------- Benutzernamen
+
+USERNAME_MAX = 64
+
+
+def find_user_by_username(db: Session, username: str, exclude_id=None):
+    """Benutzer mit diesem Namen über alle Mandanten, ohne Groß-/Kleinschreibung."""
+    q = (
+        db.query(models.User).execution_options(all_tenants=True)
+        .filter(func.lower(models.User.username) == (username or "").strip().lower())
+    )
+    if exclude_id is not None:
+        q = q.filter(models.User.id != exclude_id)
+    return q.first()
+
+
+def check_username(db: Session, username: str, exclude_id=None) -> str:
+    """Prüft einen neuen Benutzernamen und gibt ihn bereinigt zurück.
+
+    Wirft ValueError mit einer Meldung für die Oberfläche."""
+    username = (username or "").strip()
+    if not username:
+        raise ValueError("Der Benutzername darf nicht leer sein.")
+    if len(username) > USERNAME_MAX:
+        raise ValueError(f"Der Benutzername darf höchstens {USERNAME_MAX} Zeichen lang sein.")
+    if any(c.isspace() for c in username):
+        raise ValueError("Der Benutzername darf keine Leerzeichen enthalten.")
+    other = find_user_by_username(db, username, exclude_id=exclude_id)
+    if other:
+        if other.username == username:
+            raise ValueError(f"Den Benutzernamen „{username}“ gibt es schon.")
+        raise ValueError(
+            f"Den Benutzernamen „{username}“ gibt es schon als „{other.username}“ "
+            "(Groß-/Kleinschreibung zählt nicht)."
+        )
+    return username
+
+
+def rename_user(db: Session, user, new_username: str) -> str:
+    """Benennt einen Benutzer um. Alles andere hängt an der Benutzer-ID
+    (Sitzung, Telegram-Verknüpfung, Benachrichtigungen), zieht also mit."""
+    new_username = check_username(db, new_username, exclude_id=user.id)
+    user.username = new_username
+    db.commit()
+    return new_username
+
+
 def create_tenant(db: Session, name: str, admin_username: str, admin_password: str):
     """Neuer Mandant mit seinem ersten Admin. db ist eine Session des Elite-Admins."""
     import auth
@@ -84,11 +131,7 @@ def create_tenant(db: Session, name: str, admin_username: str, admin_password: s
         raise ValueError("Name, Benutzername und Passwort sind Pflicht.")
     if db.query(models.Tenant).filter(models.Tenant.name == name).first():
         raise ValueError(f"Einen Mandanten „{name}“ gibt es schon.")
-    if (
-        db.query(models.User).execution_options(all_tenants=True)
-        .filter(models.User.username == admin_username).first()
-    ):
-        raise ValueError(f"Den Benutzernamen „{admin_username}“ gibt es schon.")
+    admin_username = check_username(db, admin_username)
     tenant = models.Tenant(name=name)
     db.add(tenant)
     db.flush()
