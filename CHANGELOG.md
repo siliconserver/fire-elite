@@ -3,6 +3,12 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.29 (2026-12-07)
+- Doku Signal: Vor dem ersten Start `data/signal` anlegen und an uid 1000 geben (`chown -R 1000:1000`), sonst startet der Container ständig neu
+- Neue Fehlersuche für „Connection reset“ auf 127.0.0.1:8087 und „Couldn't persist jsonrpc2.yaml … permission denied“
+- Hinweis: Mit der eigenen Nummer als verknüpftem Gerät landen Nachrichten an sich selbst nur in „Notiz an mich“ ohne Push; besser eine eigene Nummer für Elite
+- Hinweis zu den Ordnerrechten auch als Kommentar in der docker-compose.yml
+
 ## 1.28 (2026-12-07)
 - Footer: Impressum, Datenschutz und Freitext verstehen Markdown-Links [Text](url) und Markdown-Bilder ![Beschreibung](url) (#51)
 - Erlaubt sind nur http(s), Pfade auf dem eigenen Server und mailto-Links; HTML wird weiterhin nicht übernommen
