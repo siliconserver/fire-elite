@@ -31,7 +31,8 @@ Nach jeder Änderung: `docker compose up -d`.
 |---|---|
 | `SMTP_HOST`, `SMTP_PORT` | Mailserver |
 | `SMTP_USER`, `SMTP_PASSWORD` | Zugang |
-| `SMTP_FROM` | Absender |
+| `SMTP_FROM` | Absenderadresse; auch als `Name <adresse>` möglich |
+| `SMTP_FROM_NAME` | Anzeigename des Absenders, z. B. `Fire Elite` (optional, hat Vorrang vor dem Namen in `SMTP_FROM`) |
 | `SMTP_USE_TLS` | `true` = STARTTLS |
 
 Der Elite-Admin kann den Mailserver auch in der App unter
