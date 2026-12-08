@@ -12,8 +12,10 @@ Wer Signal nutzt, hängt `--profile signal` an beide Befehle:
 docker compose --profile signal pull && docker compose --profile signal up -d
 ```
 
-Neue Datenbankspalten legt Elite beim Start selbst an; es gibt keine manuellen
-Migrationsschritte.
+Änderungen an der Datenbank spielt Elite beim Start selbst ein (seit 1.33 mit Alembic);
+es gibt keine manuellen Migrationsschritte. Den Stand zeigt
+`docker compose exec app alembic current`. Das gilt auch nach dem Einspielen eines älteren
+Backups: Elite bringt die Datenbank danach wieder auf den neuesten Stand.
 
 !!! tip "Vorher sichern"
     Lass vor einem Update als Elite-Admin unter Backups **Jetzt sichern** laufen. Dann kannst
@@ -23,7 +25,8 @@ Migrationsschritte.
 
 Standardmäßig läuft das neueste Release (`ELITE_TAG=latest`). Für eine feste Version trägst
 du sie in der `.env` ein, z.B. `ELITE_TAG=1.22`, und führst die Befehle oben aus. So geht es
-auch zurück auf eine ältere Version, solange die Datenbank zu ihr passt.
+auch zurück auf eine ältere Version, solange die Datenbank zu ihr passt. Für den Schritt zurück
+spielst du am sichersten das Backup ein, das vor dem Update entstanden ist.
 
 ## Woher weiß ich, dass es ein Update gibt?
 

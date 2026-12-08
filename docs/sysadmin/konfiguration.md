@@ -20,10 +20,22 @@ Nach jeder Änderung: `docker compose up -d`.
 | Variable | Bedeutung |
 |---|---|
 | `ELITE_TAG` | Image-Version: `latest` (neuestes Release), `main` (Entwicklungsstand) oder fest, z.B. `1.22` |
-| `SECRET_KEY` | langer Zufallswert für die Sitzungs-Cookies, z.B. `openssl rand -hex 32`. Wird er geändert, sind alle abgemeldet. |
+| `SECRET_KEY` | langer Zufallswert für die Sitzungs-Cookies, mindestens 32 Zeichen, z.B. `openssl rand -hex 32`. Wird er geändert, sind alle abgemeldet. Fehlt er, ist er zu kurz oder noch der Platzhalter aus der Vorlage, nimmt Elite bis zum nächsten Neustart einen zufälligen Schlüssel und warnt im Log und beim Elite-Admin. |
+| `COOKIE_SECURE` | `true` = Sitzungs-Cookie nur über HTTPS. Hinter einem Reverse-Proxy mit HTTPS unbedingt setzen; ohne HTTPS (nur im Heimnetz) leer lassen, sonst klappt die Anmeldung nicht. |
+| `FORWARDED_ALLOW_IPS` | Adressen des Reverse-Proxys, denen Elite die echte Besucher-IP aus `X-Forwarded-For` glaubt, z.B. `*` wenn Port 8086 nur für den Proxy erreichbar ist. Ohne Angabe steht im Log bei Fehlversuchen die Adresse des Proxys. |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | erster Admin des ersten Mandanten, nur bei einer Neuinstallation |
 | `ELITE_ADMIN_USERNAME`, `ELITE_ADMIN_PASSWORD` | Elite-Admin; ohne Passwort erzeugt Elite eins und schreibt es einmal ins Log |
 | `ADMIN_EMAIL` | Vorbelegung für den Empfänger des Wochenreports |
+
+## Schutz bei der Anmeldung
+
+Nach fünf falschen Passwörtern innerhalb von 15 Minuten ist ein Benutzername für 15 Minuten
+gesperrt, beim Code der Zwei-Faktor-Anmeldung genauso. Jeder Fehlversuch steht mit
+Benutzername und Adresse im Log (`docker compose logs app | grep Anmeldung`), z.B. für
+fail2ban. Ein Neustart des Containers hebt alle Sperren auf.
+
+Formulare nimmt Elite nur an, wenn der Browser sie von Elite selbst schickt. Eine fremde
+Website kann so nichts in deinem Namen speichern oder löschen.
 
 ## E-Mail
 

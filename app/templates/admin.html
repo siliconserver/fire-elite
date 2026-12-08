@@ -3,6 +3,15 @@
 {% block content %}
 <h1>Elite-Verwaltung</h1>
 
+{% if secret_key_problem %}
+<div class="alert alert-error">
+  <strong>{{ secret_key_problem }}.</strong> Elite benutzt deshalb bis zum nächsten Neustart einen zufälligen
+  Schlüssel, nach jedem Neustart muss sich jeder neu anmelden. Bitte in der <code>.env</code> einen langen
+  Zufallswert eintragen (z. B. <code>openssl rand -hex 32</code>) und den Container neu starten.
+  <a href="/docs/sysadmin/konfiguration/">Mehr dazu</a>
+</div>
+{% endif %}
+
 <div class="settings-nav">
   <a href="#mandanten">Mandanten</a>
   <a href="#neu">Neuer Mandant</a>

@@ -248,6 +248,22 @@ nummer,start,ende,ort,art,funktion,eingesetzt,alarmierung,bemerkungen,einsatzmit
 - Bei einem Fehler wird nichts importiert, und du siehst, in welcher Zeile das
   Problem liegt. Auch schon vorhandene Einsatznummern brechen den Import ab.
 
+## Entwicklung und Tests
+
+Die Tests laufen mit pytest gegen ein echtes PostgreSQL und bei jedem Pull Request
+automatisch auf GitHub. Lokal:
+
+```bash
+pip install -r requirements-dev.txt
+# Benutzer mit dem Recht CREATEDB; die Datenbank fe_test wird bei jedem Lauf neu angelegt
+export TEST_DATABASE_URL=postgresql://fe:fe@localhost:5432/fe_test
+pytest
+```
+
+Änderungen am Datenbankschema kommen als Alembic-Revision, siehe
+[app/migrations/README.md](app/migrations/README.md). Updates der Abhängigkeiten schlägt
+Dependabot wöchentlich als Pull Request vor.
+
 ## Wer steckt hinter Fire Elite?
 
 <img src="bilder/christian.webp" width="140" align="right" alt="Porträt von Christian">
