@@ -4,8 +4,23 @@
 {% from "_pdf_button.html" import pdf_button %}
 {% set admin = user.role.value == "admin" %}
 
-{% macro nachweis_cell(e) %}
-  {% if e.nachweis %}<a href="/personalakte/eintraege/{{ e.id }}/nachweis" target="_blank" rel="noopener">Nachweis</a>{% else %}—{% endif %}
+{% macro nachweis_cell(e, art="eintraege") %}
+  {% set base = "/personalakte/" ~ art ~ "/" ~ e.id ~ "/nachweis" %}
+  {% if e.nachweis %}<a href="{{ base }}" target="_blank" rel="noopener">{{ "PDF" if e.nachweis.lower().endswith(".pdf") else "Foto" }} öffnen</a>{% elif not admin %}—{% endif %}
+  {% if admin %}
+  <details class="nachweis-edit no-print">
+    <summary class="link-btn link-neutral">{{ "ändern" if e.nachweis else "+ hochladen" }}</summary>
+    <form method="post" action="{{ base }}" enctype="multipart/form-data" class="nachweis-form">
+      <input type="file" name="nachweis" required accept="image/*,.heic,.heif,application/pdf">
+      <button type="submit" class="btn btn-sm">Speichern</button>
+    </form>
+    {% if e.nachweis %}
+    <form method="post" action="{{ base }}/delete" onsubmit="return confirm('Nachweis entfernen?');">
+      <button type="submit" class="link-btn">Nachweis entfernen</button>
+    </form>
+    {% endif %}
+  </details>
+  {% endif %}
 {% endmacro %}
 
 {% macro delete_cell(e, label) %}
@@ -20,7 +35,7 @@
 {% endmacro %}
 
 {% macro nachweis_input() %}
-  <label>Nachweis (Foto oder PDF, optional)
+  <label>Datei, z. B. Bescheinigung (Foto oder PDF, optional)
     <input type="file" name="nachweis" accept="image/*,.heic,.heif,application/pdf">
   </label>
 {% endmacro %}
@@ -209,7 +224,7 @@
     <a class="btn btn-secondary btn-sm no-print" href="/atemschutz">Zum Atemschutzpass</a></h2>
   <div class="table-wrap">
   <table class="data-table">
-    <thead><tr><th>Datum</th><th>Art</th><th>Ort</th><th>Gerät</th><th>Dauer</th><th>Bemerkung</th>
+    <thead><tr><th>Datum</th><th>Art</th><th>Ort</th><th>Gerät</th><th>Dauer</th><th>Bemerkung</th><th>Nachweis</th>
       {% if admin %}<th class="no-print"></th>{% endif %}</tr></thead>
     <tbody>
     {% for e in atemschutz_eintraege %}
@@ -221,6 +236,7 @@
         <td>{{ e.geraet.value if e.geraet else "—" }}</td>
         <td>{{ (e.dauer_min ~ " min") if e.dauer_min else "—" }}</td>
         <td>{{ e.bemerkung or "" }}</td>
+        <td>{{ nachweis_cell(e, "atemschutz") }}</td>
         {% if admin %}
         <td class="no-print">
           <form method="post" action="/personalakte/atemschutz/{{ e.id }}/delete"
@@ -231,7 +247,7 @@
         {% endif %}
       </tr>
     {% else %}
-      <tr><td colspan="7" class="muted">Noch keine Nachweise.</td></tr>
+      <tr><td colspan="8" class="muted">Noch keine Nachweise.</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -241,7 +257,7 @@
   {% if admin %}
   <details class="akte-edit no-print">
     <summary class="btn">+ Nachweis eintragen (G26, UVV, Belastungsübung, …)</summary>
-    <form method="post" action="/personalakte/atemschutz/new" class="form-grid">
+    <form method="post" action="/personalakte/atemschutz/new" class="form-grid" enctype="multipart/form-data">
       <label>Art
         <select name="art" id="f-art" required>
           {% for key, label in arten.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
@@ -268,6 +284,7 @@
       <label class="full">Bemerkung
         <input type="text" name="bemerkung">
       </label>
+      <div class="full">{{ nachweis_input() }}</div>
       <div class="full actions"><button type="submit" class="btn">Nachweis speichern</button></div>
     </form>
   </details>

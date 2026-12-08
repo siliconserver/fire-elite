@@ -3,6 +3,7 @@
 const CACHE_NAME = "fire-elite-static-__APP_VERSION__";
 const STATIC_ASSETS = [
   "/static/style.css",
+  "/static/designs.css",
   "/static/logo.png",
   "/static/vendor/chart.umd.min.js",
   "/static/charts.js",

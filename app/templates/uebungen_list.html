@@ -2,16 +2,37 @@
 {% block title %}Übungen{% endblock %}
 {% block content %}
 {% from "_pdf_button.html" import pdf_button %}
-<h1>Übungen <span class="count">{{ uebungen|length }}</span></h1>
+<h1>Übungen <span class="count">{{ uebungen|length }}{% if filter.aktiv %} von {{ gesamt }}{% endif %}</span></h1>
 
 <div class="actions no-print" style="margin-bottom:1rem;">
   {% if user.role.value == "admin" %}
   <a href="/uebungen/new" class="btn">+ Neue Übung</a>
   <a href="/uebungen/import" class="btn-secondary">CSV/Excel importieren</a>
   {% endif %}
-  <a href="/uebungen/export.csv" class="btn-secondary" download>Als CSV exportieren</a>
+  <a href="/uebungen/export.csv{{ filter.query_string }}" class="btn-secondary" download>{{ "Auswahl" if filter.aktiv else "Als CSV" }} exportieren</a>
   {{ pdf_button("Fire Elite Übungen") }}
 </div>
+
+<form method="get" action="/uebungen" class="filter-bar no-print" role="search">
+  <label class="filter-q"><span class="sr-only">Suche</span>
+    <input type="search" name="q" value="{{ filter.q }}" placeholder="Suchen: Thema, Ort, Bemerkung" autocomplete="off">
+  </label>
+  <label><span class="sr-only">Jahr</span>
+    <select name="jahr"><option value="">Alle Jahre</option>
+      {% for j in jahre %}<option value="{{ j }}"{% if filter.jahr == j %} selected{% endif %}>{{ j }}</option>{% endfor %}
+    </select></label>
+  <label><span class="sr-only">Art</span>
+    <select name="art"><option value="">Alle Arten</option>
+      {% for key, label in arten.items() %}<option value="{{ key }}"{% if filter.art == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+  <label><span class="sr-only">Funktion</span>
+    <select name="funktion"><option value="">Alle Funktionen</option>
+      {% for x in funktionen %}<option value="{{ x }}"{% if filter.funktion == x %} selected{% endif %}>{{ x }}</option>{% endfor %}
+    </select></label>
+  <label class="checkbox"><input type="checkbox" name="agt" value="1"{% if filter.agt %} checked{% endif %}> nur unter Atemschutz</label>
+  <button type="submit" class="btn btn-sm">Filtern</button>
+  {% if filter.aktiv %}<a href="/uebungen" class="btn-secondary btn-sm">Zurücksetzen</a>{% endif %}
+</form>
 <p class="muted">{{ uebungen|length }} {{ "Übung" if uebungen|length == 1 else "Übungen" }} mit zusammen {{ stunden|string|replace(".", ",") }} Stunden.
   Die Auswertung steht unter <a href="/statistiken?quelle=uebungen">Statistiken</a>.</p>
 
@@ -40,9 +61,17 @@
       <td class="hide-sm">{% if u.angeschnauft %}{{ u.agt.value if u.agt else "ja" }}{% if u.agt_dauer_min %} · {{ u.agt_dauer_min }} min{% endif %}{% else %}—{% endif %}</td>
     </tr>
   {% else %}
-    <tr><td colspan="7" class="muted">Noch keine Übungen.</td></tr>
+    <tr><td colspan="7" class="muted">{% if filter.aktiv %}Keine Übungen passen zur Suche.{% else %}Noch keine Übungen.{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll(".filter-bar select, .filter-bar input[type=checkbox]").forEach(function (el) {
+  el.addEventListener("change", function () { el.form.submit(); });
+});
+</script>
 {% endblock %}

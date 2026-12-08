@@ -1,0 +1,275 @@
+/* Designs (1.34): Profil → Darstellung → Design, data-design am <html>.
+   Ein Design ändert Formen, Schrift, Dichte und den Grundton der Flächen.
+   Hell/Dunkel (data-theme) und die Akzentfarbe (data-accent) wirken weiter,
+   deshalb hat jedes Design eine dunkle und eine helle Palette. Die Paletten
+   gelten nur am Bildschirm; im Druck bleibt es beim weißen Papier aus style.css.
+
+   Spezifität: Die dunkle Palette steht unter :root[data-design="x"] (0,2,0),
+   die helle unter :root[data-design="x"]:not([data-theme="dark"]) bzw.
+   [data-theme="light"] (0,3,0). So schlagen sie die Grundpalette in style.css,
+   auch wenn das Betriebssystem hell meldet. */
+
+/* ================================================================ Leitstelle
+   Kompakt und technisch: eckig, kühle Blautöne, dichte Tabellen mit
+   Zebrastreifen, Großbuchstaben in Überschriften, Ziffern in gleicher Breite. */
+@media screen {
+  :root[data-design="leitstelle"] {
+    --bg: #0a0f1a;
+    --bg-alt: #111827;
+    --border: #1f2a3c;
+    --border-hover: #2d3b53;
+    --text: #e2e8f0;
+    --text-muted: #8d9ab0;
+    --radius: 2px;
+    --zebra: rgba(148, 163, 184, 0.05);
+  }
+  :root[data-design="leitstelle"][data-theme="light"] {
+    color-scheme: light;
+    --bg: #eef1f5;
+    --bg-alt: #ffffff;
+    --border: #d3dae4;
+    --border-hover: #b6c0ce;
+    --text: #0f172a;
+    --text-muted: #4f5d73;
+    --zebra: rgba(15, 23, 42, 0.035);
+  }
+}
+@media screen and (prefers-color-scheme: light) {
+  :root[data-design="leitstelle"]:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #eef1f5;
+    --bg-alt: #ffffff;
+    --border: #d3dae4;
+    --border-hover: #b6c0ce;
+    --text: #0f172a;
+    --text-muted: #4f5d73;
+    --zebra: rgba(15, 23, 42, 0.035);
+  }
+}
+[data-design="leitstelle"] body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+[data-design="leitstelle"] .navbar {
+  padding-top: max(0.55rem, env(safe-area-inset-top));
+  padding-bottom: 0.55rem;
+  border-bottom: 2px solid var(--accent);
+}
+[data-design="leitstelle"] .nav-brand { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.9rem; }
+[data-design="leitstelle"] .nav-links a { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+[data-design="leitstelle"] .container { max-width: 1400px; padding-top: 1.2rem; }
+[data-design="leitstelle"] h1 {
+  font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.9rem;
+}
+[data-design="leitstelle"] h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; }
+[data-design="leitstelle"] .panel,
+[data-design="leitstelle"] .full-panel,
+[data-design="leitstelle"] .detail-grid,
+[data-design="leitstelle"] .chart-card,
+[data-design="leitstelle"] .stat-card {
+  border-left: 3px solid var(--accent);
+  padding: 0.85rem 1rem;
+}
+[data-design="leitstelle"] .stat-card { text-align: left; }
+[data-design="leitstelle"] .stat-value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.6rem; }
+[data-design="leitstelle"] .stat-label,
+[data-design="leitstelle"] .label { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
+[data-design="leitstelle"] .data-table th,
+[data-design="leitstelle"] .data-table td { padding: 0.32rem 0.6rem; font-size: 0.84rem; }
+[data-design="leitstelle"] .data-table th { letter-spacing: 0.06em; font-size: 0.7rem; background: var(--bg); }
+[data-design="leitstelle"] .data-table tbody tr:nth-child(even) td { background: var(--zebra); }
+[data-design="leitstelle"] .data-table td:first-child { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+[data-design="leitstelle"] .btn,
+[data-design="leitstelle"] .btn-secondary {
+  border-radius: 2px; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.78rem; font-weight: 600;
+  padding: 0.5rem 0.9rem;
+}
+[data-design="leitstelle"] input,
+[data-design="leitstelle"] select,
+[data-design="leitstelle"] textarea { border-radius: 2px; }
+[data-design="leitstelle"] .count,
+[data-design="leitstelle"] .badge { border-radius: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+[data-design="leitstelle"] .settings-nav a,
+[data-design="leitstelle"] .quelle-switch a { border-radius: 2px; }
+
+/* =============================================================== Einsatzbuch
+   Wie ein gedrucktes Einsatzbuch: Papierton, Serifen-Überschriften, linierte
+   Tabellen mit gepunkteten Zeilen, sanfte Schatten statt harter Rahmen. */
+@media screen {
+  :root[data-design="einsatzbuch"] {
+    --bg: #1b1814;
+    --bg-alt: #24201a;
+    --border: #3b342a;
+    --border-hover: #4d4437;
+    --text: #ede5d7;
+    --text-muted: #ac9f8c;
+    --radius: 3px;
+    --rule: rgba(237, 229, 215, 0.18);
+    --shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+  :root[data-design="einsatzbuch"][data-theme="light"] {
+    color-scheme: light;
+    --bg: #f4efe4;
+    --bg-alt: #fbf8f1;
+    --border: #ddd2bc;
+    --border-hover: #c9bb9f;
+    --text: #2b2620;
+    --text-muted: #6a5f51;
+    --rule: rgba(43, 38, 32, 0.22);
+    --shadow: 0 1px 0 rgba(120, 100, 70, 0.12), 0 6px 18px rgba(120, 100, 70, 0.10);
+  }
+}
+@media screen and (prefers-color-scheme: light) {
+  :root[data-design="einsatzbuch"]:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f4efe4;
+    --bg-alt: #fbf8f1;
+    --border: #ddd2bc;
+    --border-hover: #c9bb9f;
+    --text: #2b2620;
+    --text-muted: #6a5f51;
+    --rule: rgba(43, 38, 32, 0.22);
+    --shadow: 0 1px 0 rgba(120, 100, 70, 0.12), 0 6px 18px rgba(120, 100, 70, 0.10);
+  }
+}
+[data-design="einsatzbuch"] body { font-size: 15.5px; line-height: 1.45; }
+[data-design="einsatzbuch"] h1,
+[data-design="einsatzbuch"] h2,
+[data-design="einsatzbuch"] h3,
+[data-design="einsatzbuch"] .nav-brand,
+[data-design="einsatzbuch"] .stat-value,
+[data-design="einsatzbuch"] .login-box h1 {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", serif;
+  font-weight: 600;
+}
+[data-design="einsatzbuch"] h1 {
+  font-size: 1.9rem; padding-bottom: 0.4rem; border-bottom: 3px double var(--border-hover);
+}
+[data-design="einsatzbuch"] h2 { font-size: 1.2rem; }
+[data-design="einsatzbuch"] h3 { font-style: italic; }
+[data-design="einsatzbuch"] .navbar { box-shadow: var(--shadow); border-bottom-color: var(--border-hover); }
+[data-design="einsatzbuch"] .nav-brand { font-size: 1.15rem; letter-spacing: 0.01em; }
+[data-design="einsatzbuch"] .panel,
+[data-design="einsatzbuch"] .full-panel,
+[data-design="einsatzbuch"] .detail-grid,
+[data-design="einsatzbuch"] .chart-card,
+[data-design="einsatzbuch"] .stat-card,
+[data-design="einsatzbuch"] .login-box,
+[data-design="einsatzbuch"] .data-table { box-shadow: var(--shadow); }
+[data-design="einsatzbuch"] .stat-value { font-size: 2rem; font-weight: 500; }
+[data-design="einsatzbuch"] .data-table th {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  text-transform: none; font-variant: small-caps; letter-spacing: 0.04em; font-size: 0.9rem;
+  border-bottom: 2px solid var(--border-hover);
+}
+[data-design="einsatzbuch"] .data-table td { border-bottom: 1px dotted var(--rule); }
+[data-design="einsatzbuch"] .label { text-transform: none; font-variant: small-caps; letter-spacing: 0.04em; font-size: 0.85rem; }
+[data-design="einsatzbuch"] .count {
+  background: transparent; border: 1px solid var(--border-hover); color: var(--text-muted);
+  font-family: Georgia, serif;
+}
+[data-design="einsatzbuch"] .btn,
+[data-design="einsatzbuch"] .btn-secondary { border-radius: 3px; }
+[data-design="einsatzbuch"] .btn-secondary { background: transparent; box-shadow: inset 0 0 0 1px var(--border-hover); }
+[data-design="einsatzbuch"] .btn-secondary:hover { background: var(--border); }
+[data-design="einsatzbuch"] input,
+[data-design="einsatzbuch"] select,
+[data-design="einsatzbuch"] textarea { border-radius: 3px; background: var(--bg-alt); }
+
+/* =================================================================== Signal
+   Für draußen: große Schrift und Knöpfe (mind. 48 px, auch mit Handschuhen),
+   starker Kontrast, dicke Rahmen, Warnstreifen unter der Kopfzeile. */
+@media screen {
+  :root[data-design="signal"] {
+    --bg: #000000;
+    --bg-alt: #121212;
+    --border: #5c5c5c;
+    --border-hover: #8a8a8a;
+    --text: #ffffff;
+    --text-muted: #cfcfcf;
+    --radius: 10px;
+  }
+  :root[data-design="signal"][data-theme="light"] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-alt: #ffffff;
+    --border: #767676;
+    --border-hover: #3d3d3d;
+    --text: #000000;
+    --text-muted: #333333;
+  }
+}
+@media screen and (prefers-color-scheme: light) {
+  :root[data-design="signal"]:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-alt: #ffffff;
+    --border: #767676;
+    --border-hover: #3d3d3d;
+    --text: #000000;
+    --text-muted: #333333;
+  }
+}
+@media screen {
+  [data-design="signal"] body { font-size: 17px; font-weight: 500; line-height: 1.45; }
+  [data-design="signal"] .navbar {
+    position: relative;
+    border-bottom: none;
+    padding-bottom: calc(0.9rem + 6px);
+  }
+  [data-design="signal"] .navbar::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+    background: repeating-linear-gradient(-45deg, #ffd400 0 12px, #111 12px 24px);
+  }
+  [data-design="signal"] .nav-brand { font-size: 1.15rem; font-weight: 800; }
+  [data-design="signal"] .nav-links { gap: 0.4rem 1.2rem; }
+  [data-design="signal"] .nav-links a { font-weight: 700; padding: 0.35rem 0; }
+  [data-design="signal"] .nav-dropdown-menu a { padding: 0.75rem 0.9rem; }
+  [data-design="signal"] h1 { font-size: 1.9rem; font-weight: 800; }
+  [data-design="signal"] h2 { font-size: 1.3rem; font-weight: 800; }
+  [data-design="signal"] .muted { font-size: 1rem; }
+  [data-design="signal"] .panel,
+  [data-design="signal"] .full-panel,
+  [data-design="signal"] .detail-grid,
+  [data-design="signal"] .chart-card,
+  [data-design="signal"] .stat-card,
+  [data-design="signal"] .login-box,
+  [data-design="signal"] .data-table { border-width: 2px; }
+  [data-design="signal"] .stat-value { font-size: 2.3rem; font-weight: 800; }
+  [data-design="signal"] .stat-label,
+  [data-design="signal"] .label { font-size: 0.9rem; font-weight: 700; }
+  [data-design="signal"] .data-table th,
+  [data-design="signal"] .data-table td { padding: 0.85rem 0.9rem; font-size: 1rem; }
+  [data-design="signal"] .data-table th { font-size: 0.85rem; color: var(--text); }
+  [data-design="signal"] .btn,
+  [data-design="signal"] .btn-secondary {
+    min-height: 48px; padding: 0.75rem 1.4rem; font-size: 1.05rem; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  [data-design="signal"] .btn-sm { min-height: 44px; padding: 0.55rem 1rem; font-size: 0.95rem; }
+  [data-design="signal"] .btn-secondary { background: transparent; color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
+  [data-design="signal"] .btn-secondary:hover { background: var(--border); }
+  [data-design="signal"] input[type="text"], [data-design="signal"] input[type="search"],
+  [data-design="signal"] input[type="email"], [data-design="signal"] input[type="password"],
+  [data-design="signal"] input[type="date"], [data-design="signal"] input[type="datetime-local"],
+  [data-design="signal"] input[type="time"], [data-design="signal"] input[type="number"],
+  [data-design="signal"] select, [data-design="signal"] textarea {
+    min-height: 48px; border-width: 2px; font-size: 17px; border-radius: 8px;
+  }
+  [data-design="signal"] input[type="checkbox"], [data-design="signal"] input[type="radio"] { width: 22px; height: 22px; }
+  [data-design="signal"] input:focus, [data-design="signal"] select:focus, [data-design="signal"] textarea:focus,
+  [data-design="signal"] a:focus-visible, [data-design="signal"] button:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px;
+  }
+  [data-design="signal"] form label { font-size: 0.95rem; color: var(--text); font-weight: 700; }
+  [data-design="signal"] .count,
+  [data-design="signal"] .badge-muted,
+  [data-design="signal"] .role-badge {
+    background: transparent; color: var(--text); box-shadow: inset 0 0 0 2px var(--text); font-weight: 800;
+  }
+  [data-design="signal"] code { background: transparent; box-shadow: inset 0 0 0 1px var(--border-hover); }
+  [data-design="signal"] .link-btn { font-size: 0.95rem; font-weight: 700; padding: 0.4rem 0; }
+  [data-design="signal"] .settings-nav a,
+  [data-design="signal"] .quelle-switch a { padding: 0.6rem 1rem; font-weight: 700; }
+}

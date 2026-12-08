@@ -7,7 +7,7 @@
   <a href="#zeitplan">Zeitplan</a>
   <a href="#email">E-Mail-Texte</a>
   <a href="#benutzer">Benutzerverwaltung</a>
-  <a href="#sicherung">Datensicherung</a>
+  <a href="#sicherung">Datensicherung &amp; Export</a>
 </div>
 
 <!-- ============ ZEITPLAN ============ -->
@@ -152,15 +152,17 @@
 
 <!-- ============ DATENSICHERUNG ============ -->
 <section id="sicherung" class="panel full-panel">
-  <h2>Datensicherung</h2>
+  <h2>Datensicherung und Export</h2>
   <p class="muted">
-    Der Server sichert alle Daten täglich. Für eine eigene Kopie kannst du hier deine
-    Einsätze als CSV und alle Erinnerungsbilder als Archiv herunterladen. Die CSV-Datei
-    lässt sich über den CSV-Import wieder einspielen.
+    Der Server sichert alle Daten täglich. Für eine eigene Kopie, oder wenn du mit deinen Daten
+    umziehen willst, lädst du hier alles auf einmal herunter: Einsätze und Übungen als CSV (lassen
+    sich über den Import wieder einspielen), alle Daten als JSON und alle Bilder, das Foto und die
+    Nachweise der Personalakte. Passwörter und 2FA-Schlüssel sind nicht enthalten.
   </p>
   <div class="actions">
-    <a href="/einsaetze/export.csv" class="btn">Einsätze als CSV</a>
-    <a href="/settings/bilder.tar.gz" class="btn-secondary">Alle Bilder als tar.gz</a>
+    <a href="/settings/export.zip" class="btn" download>Alles als ZIP herunterladen</a>
+    <a href="/einsaetze/export.csv" class="btn-secondary" download>Nur Einsätze als CSV</a>
+    <a href="/settings/bilder.tar.gz" class="btn-secondary">Nur Bilder als tar.gz</a>
   </div>
 </section>
 {% endblock %}

@@ -29,6 +29,7 @@ import auth
 import backup
 import crud
 import csv_import
+import datenexport
 import uebung_import
 import models
 import notifier
@@ -38,6 +39,7 @@ import updates
 import scheduler
 import schema
 import security
+import suche
 from crud import BERLIN
 from database import Base, engine, get_db
 
@@ -168,6 +170,9 @@ MESSAGES = {
     "foto_deleted": "Foto wurde entfernt.",
     "akte_eintrag_invalid": "Eintrag nicht gespeichert: Bezeichnung fehlt.",
     "nachweis_typ": "Eintrag gespeichert, aber der Nachweis wurde übersprungen: erlaubt sind Fotos und PDF.",
+    "nachweis_typ_nur": "Nachweis nicht gespeichert: bitte ein Foto oder PDF auswählen.",
+    "nachweis_saved": "Nachweis wurde gespeichert.",
+    "nachweis_deleted": "Nachweis wurde entfernt.",
     "bundesland_ok": "Bundesland wurde gespeichert.",
     "eintrag_saved": "Eintrag wurde gespeichert.",
     "eintrag_deleted": "Eintrag wurde gelöscht.",
@@ -184,6 +189,15 @@ ACCENTS = {
     "gruen": ("Grün", "#2ea043"),
     "petrol": ("Petrol", "#1b9aaa"),
     "lila": ("Lila", "#a371f7"),
+}
+# Designs (1.34): Formen, Schrift und Dichte, unabhängig von Hell/Dunkel und
+# Akzentfarbe. Die Regeln stehen in static/designs.css unter
+# :root[data-design="..."]. Name -> (Anzeigename, Beschreibung)
+DESIGNS = {
+    "standard": ("Standard", "Ruhig und abgerundet, wie bisher."),
+    "leitstelle": ("Leitstelle", "Kompakt und technisch: eckig, dichte Tabellen, viel auf einen Blick."),
+    "einsatzbuch": ("Einsatzbuch", "Wie ein gedrucktes Buch: Papierton, Serifen und linierte Tabellen."),
+    "signal": ("Signal", "Große Schrift, große Knöpfe, starker Kontrast. Gut fürs Handy draußen und mit Handschuhen."),
 }
 templates.env.globals["MESSAGES"] = MESSAGES
 
@@ -568,6 +582,7 @@ def profile_page(request: Request, db: Session = Depends(get_db)):
             "request": request,
             "user": user,
             "themes": THEMES,
+            "designs": DESIGNS,
             "accents": ACCENTS,
             "channels": notifier.CHANNELS.values(),
             "user_channels": notifier.user_channels(user),
@@ -581,6 +596,7 @@ def profile_theme(
     request: Request,
     theme: str = Form(...),
     accent: str = Form("orange"),
+    design: str = Form(""),
     db: Session = Depends(get_db),
 ):
     user = current_user(request, db)
@@ -590,6 +606,8 @@ def profile_theme(
         user.theme = theme
     if accent in ACCENTS:
         user.accent = accent
+    if design in DESIGNS:
+        user.design = design
     db.commit()
     return RedirectResponse("/profile?msg=theme_updated", status_code=303)
 
@@ -940,15 +958,16 @@ def einsaetze_list(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
     if not user:
         return RedirectResponse("/login", status_code=303)
-    einsaetze = (
-        db.query(models.Einsatz)
-        .options(joinedload(models.Einsatz.einsatzmittel))
-        .order_by(models.Einsatz.nummer.desc())
-        .all()
-    )
-    return render(
-        "einsaetze_list.html", {"request": request, "user": user, "einsaetze": einsaetze}
-    )
+    f = suche.filter_aus(request.query_params)
+    einsaetze = suche.einsaetze(db, f)
+    return render("einsaetze_list.html", {
+        "request": request, "user": user, "einsaetze": einsaetze, "filter": f,
+        "gesamt": db.query(func.count(models.Einsatz.id)).scalar() if f.aktiv else len(einsaetze),
+        "jahre": suche.jahre(db, models.Einsatz.start),
+        "arten": [a.value for a in models.Art],
+        "funktionen": [x.value for x in models.Funktion],
+        "fahrzeuge": db.query(models.Einsatzmittel).order_by(models.Einsatzmittel.name).all(),
+    })
 
 
 @app.get("/einsaetze/export.csv")
@@ -956,12 +975,8 @@ def einsaetze_export_csv(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
     if not user:
         return RedirectResponse("/login", status_code=303)
-    rows = (
-        db.query(models.Einsatz)
-        .options(joinedload(models.Einsatz.einsatzmittel))
-        .order_by(models.Einsatz.nummer)
-        .all()
-    )
+    # mit denselben Filtern wie die Liste (1.34), ohne Filter alle Einsätze
+    rows = suche.einsaetze(db, suche.filter_aus(request.query_params), order_desc=False)
     filename = f"einsaetze-{datetime.now(crud.BERLIN):%Y-%m-%d}.csv"
     return Response(
         content=csv_import.export_csv(rows),
@@ -1345,11 +1360,16 @@ def uebungen_list(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
     if not user:
         return RedirectResponse("/login", status_code=303)
-    rows = db.query(models.Uebung).order_by(models.Uebung.start.desc()).all()
+    f = suche.filter_aus(request.query_params)
+    rows = suche.uebungen(db, f)
     stunden = round(sum((u.ende - u.start).total_seconds() for u in rows) / 3600, 1)
-    return render(
-        "uebungen_list.html", {"request": request, "user": user, "uebungen": rows, "stunden": stunden}
-    )
+    return render("uebungen_list.html", {
+        "request": request, "user": user, "uebungen": rows, "stunden": stunden, "filter": f,
+        "gesamt": db.query(func.count(models.Uebung.id)).scalar() if f.aktiv else len(rows),
+        "jahre": suche.jahre(db, models.Uebung.start),
+        "arten": models.UEBUNG_ARTEN,
+        "funktionen": [x.value for x in models.Funktion],
+    })
 
 
 @app.get("/uebungen/export.csv")
@@ -1357,7 +1377,7 @@ def uebungen_export_csv(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
     if not user:
         return RedirectResponse("/login", status_code=303)
-    rows = db.query(models.Uebung).order_by(models.Uebung.start).all()
+    rows = suche.uebungen(db, suche.filter_aus(request.query_params), order_desc=False)
     filename = f"uebungen-{datetime.now(crud.BERLIN):%Y-%m-%d}.csv"
     return Response(
         content=csv_import.export_uebungen_csv(rows),
@@ -1762,18 +1782,62 @@ def _akte_eintrag(db, eintrag_id: int):
     return e
 
 
-@app.get("/personalakte/eintraege/{eintrag_id}/nachweis")
-def personalakte_nachweis(eintrag_id: int, request: Request, db: Session = Depends(get_db)):
+_NACHWEIS_ARTEN = {"eintraege": models.AkteEintrag, "atemschutz": models.AtemschutzEintrag}
+
+
+def _nachweis_eintrag(db, art: str, eintrag_id: int):
+    model = _NACHWEIS_ARTEN.get(art)
+    e = db.query(model).filter(model.id == eintrag_id).first() if model else None
+    if not e:
+        raise HTTPException(404, "Nicht gefunden")
+    return e
+
+
+def _nachweis_anchor(e) -> str:
+    if isinstance(e, models.AtemschutzEintrag):
+        return "atemschutz"
+    return "laufbahn" if e.bereich in models.LAUFBAHN_BEREICHE else e.bereich
+
+
+@app.get("/personalakte/{art}/{eintrag_id}/nachweis")
+def personalakte_nachweis(art: str, eintrag_id: int, request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
     if not user:
         raise HTTPException(401)
-    e = _akte_eintrag(db, eintrag_id)
+    e = _nachweis_eintrag(db, art, eintrag_id)
     try:
         path = personalakte.nachweis_path(e)
     except (FileNotFoundError, ValueError):
         raise HTTPException(404, "Kein Nachweis")
     return FileResponse(path, filename=e.nachweis, content_disposition_type="inline",
                         headers={"Cache-Control": "private, no-cache"})
+
+
+@app.post("/personalakte/{art}/{eintrag_id}/nachweis")
+def personalakte_nachweis_upload(art: str, eintrag_id: int, request: Request,
+                                 nachweis: UploadFile = File(None), db: Session = Depends(get_db)):
+    """Nachweis nachträglich hochladen oder ersetzen (1.34)."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    e = _nachweis_eintrag(db, art, eintrag_id)
+    if nachweis is None or not nachweis.filename or not personalakte.save_nachweis(e, nachweis):
+        return _akte_redirect("nachweis_typ_nur", _nachweis_anchor(e))
+    db.commit()
+    return _akte_redirect("nachweis_saved", _nachweis_anchor(e))
+
+
+@app.post("/personalakte/{art}/{eintrag_id}/nachweis/delete")
+def personalakte_nachweis_delete(art: str, eintrag_id: int, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    e = _nachweis_eintrag(db, art, eintrag_id)
+    personalakte.delete_nachweis(e)
+    db.commit()
+    return _akte_redirect("nachweis_deleted", _nachweis_anchor(e))
 
 
 @app.post("/personalakte/eintraege/{eintrag_id}/delete")
@@ -1800,6 +1864,7 @@ def personalakte_atemschutz_new(
     geraet: str = Form(""),
     dauer_min: str = Form(""),
     bemerkung: str = Form(""),
+    nachweis: UploadFile = File(None),
     db: Session = Depends(get_db),
 ):
     user = current_user(request, db)
@@ -1810,7 +1875,7 @@ def personalakte_atemschutz_new(
     bis = _parse_date(gueltig_bis)
     if art not in models.EINTRAG_ARTEN or not d or (art == "g26" and not bis):
         return _akte_redirect("eintrag_invalid", "atemschutz")
-    db.add(models.AtemschutzEintrag(
+    e = models.AtemschutzEintrag(
         art=art,
         datum=d,
         gueltig_bis=bis if art == "g26" else None,
@@ -1818,9 +1883,16 @@ def personalakte_atemschutz_new(
         geraet=models.AgtGeraet(geraet) if geraet in {g.value for g in models.AgtGeraet} else None,
         dauer_min=_parse_minutes(dauer_min),
         bemerkung=bemerkung.strip() or None,
-    ))
+    )
+    db.add(e)
     db.commit()
-    return _akte_redirect("eintrag_saved", "atemschutz")
+    msg = "eintrag_saved"
+    if nachweis is not None and nachweis.filename:
+        if personalakte.save_nachweis(e, nachweis):
+            db.commit()
+        else:
+            msg = "nachweis_typ"
+    return _akte_redirect(msg, "atemschutz")
 
 
 @app.post("/personalakte/atemschutz/{eintrag_id}/delete")
@@ -1832,6 +1904,7 @@ def personalakte_atemschutz_delete(eintrag_id: int, request: Request, db: Sessio
     e = db.query(models.AtemschutzEintrag).filter(models.AtemschutzEintrag.id == eintrag_id).first()
     if not e:
         raise HTTPException(404, "Nicht gefunden")
+    personalakte.delete_nachweis(e)
     db.delete(e)
     db.commit()
     return _akte_redirect("eintrag_deleted", "atemschutz")
@@ -2150,6 +2223,31 @@ def settings_pictures_archive(request: Request, db: Session = Depends(get_db)):
     filename = f"bilder-{datetime.now(crud.BERLIN):%Y-%m-%d}.tar.gz"
     return FileResponse(
         tmp, filename=filename, media_type="application/gzip",
+        background=BackgroundTask(os.unlink, tmp),
+    )
+
+
+@app.get("/settings/export.zip")
+def settings_export_zip(request: Request, db: Session = Depends(get_db)):
+    """Alle Daten des eigenen Mandanten als ZIP (1.34): CSV, JSON und Dateien."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    import tempfile
+    from starlette.background import BackgroundTask
+
+    fd, tmp = tempfile.mkstemp(suffix=".zip")
+    os.close(fd)
+    try:
+        datenexport.build(db, user.tenant_id, Path(tmp), version=APP_VERSION,
+                          jetzt=datetime.now(crud.BERLIN))
+    except Exception:
+        os.unlink(tmp)
+        raise
+    filename = f"fire-elite-export-{datetime.now(crud.BERLIN):%Y-%m-%d}.zip"
+    return FileResponse(
+        tmp, filename=filename, media_type="application/zip",
         background=BackgroundTask(os.unlink, tmp),
     )
 

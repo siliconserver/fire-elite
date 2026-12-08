@@ -240,7 +240,7 @@ form label {
   margin-bottom: 1rem;
 }
 
-input[type="text"], input[type="email"], input[type="password"], input[type="date"],
+input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="date"],
 input[type="datetime-local"], input[type="time"], input[type="number"], select, textarea {
   background: var(--bg);
   border: 1px solid var(--border);
@@ -641,3 +641,58 @@ details.akte-edit[open] > summary.btn:hover { background: var(--border-hover); }
 /* Benutzer umbenennen in Einstellungen und Elite-Admin (1.31) */
 details.rename-user > summary { margin: 0.2rem 0 0; font-size: 0.8rem; }
 details.rename-user .inline-form input { min-width: 10rem; }
+
+/* Nachweise in der Personalakte nachträglich hochladen/ersetzen (1.34) */
+details.nachweis-edit { display: inline-block; margin-left: 0.4rem; }
+details.nachweis-edit > summary { list-style: none; display: inline; cursor: pointer; font-size: 0.85em; }
+details.nachweis-edit > summary::-webkit-details-marker { display: none; }
+details.nachweis-edit[open] { display: block; margin: 0.4rem 0 0; }
+.nachweis-form { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; margin: 0.4rem 0; }
+.nachweis-form input[type="file"] { max-width: 14rem; font-size: 0.85em; }
+
+/* Suche und Filter über den Listen (1.34) */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0 0 1rem; }
+.filter-bar label { margin: 0; }
+.filter-bar .filter-q { flex: 1 1 16rem; }
+.filter-bar .filter-q input { width: 100%; }
+.filter-bar select { width: auto; }
+.filter-bar .checkbox { white-space: nowrap; }
+.link-btn.link-neutral { color: var(--accent); }
+
+/* Profil: Auswahl des Designs (1.34) */
+.design-picker { border: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.6rem; }
+.design-picker legend { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.4rem; padding: 0; }
+.design-option {
+  display: flex; flex-direction: row; align-items: flex-start; gap: 0.7rem; margin: 0;
+  padding: 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer;
+  color: var(--text);
+}
+.design-option:hover { border-color: var(--border-hover); }
+.design-option:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.design-option input { width: auto; margin: 0.2rem 0 0; accent-color: var(--accent); }
+.design-text { display: flex; flex-direction: column; gap: 0.2rem; }
+.design-text .small { font-size: 0.8rem; line-height: 1.35; }
+/* Mini-Vorschau: feste Farben, damit man sie unabhängig vom aktiven Design vergleicht */
+.design-sample {
+  flex: none; width: 74px; height: 58px; display: flex; flex-direction: column; gap: 4px;
+  padding: 6px; border: 1px solid rgba(127,127,127,0.35); overflow: hidden;
+}
+.design-sample .ds-bar { height: 4px; margin: -6px -6px 2px; }
+.design-sample .ds-title { font-size: 12px; font-weight: 700; line-height: 1; }
+.design-sample .ds-line { height: 3px; border-radius: 2px; background: currentColor; opacity: 0.25; }
+.design-sample .ds-line.short { width: 60%; }
+.design-sample .ds-btn { margin-top: auto; width: 34px; height: 9px; background: var(--accent); }
+.design-sample-standard { background: #1e2128; color: #e6e8eb; border-radius: 8px; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
+.design-sample-standard .ds-bar { background: #2b2f38; }
+.design-sample-standard .ds-btn { border-radius: 3px; }
+.design-sample-leitstelle { background: #0a0f1a; color: #e2e8f0; border-radius: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; }
+.design-sample-leitstelle .ds-bar { background: var(--accent); }
+.design-sample-leitstelle .ds-line { border-radius: 0; }
+.design-sample-einsatzbuch { background: #f4efe4; color: #2b2620; border-radius: 3px; font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; }
+.design-sample-einsatzbuch .ds-bar { background: transparent; border-bottom: 3px double #b9ab90; height: 5px; }
+.design-sample-einsatzbuch .ds-line { height: 0; border-bottom: 1px dotted #6f6457; opacity: 0.8; background: none; }
+.design-sample-einsatzbuch .ds-btn { border-radius: 2px; }
+.design-sample-signal { background: #000; color: #fff; border-radius: 10px; border: 2px solid #fff; font-weight: 800; }
+.design-sample-signal .ds-title { font-size: 15px; }
+.design-sample-signal .ds-bar { background: repeating-linear-gradient(-45deg, #ffd400 0 5px, #111 5px 10px); height: 5px; }
+.design-sample-signal .ds-btn { width: 48px; height: 12px; border-radius: 4px; }
