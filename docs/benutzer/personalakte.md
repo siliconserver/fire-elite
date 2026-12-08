@@ -24,7 +24,14 @@ Benachrichtigungskanäle.
 ## Atemschutz-Nachweise
 
 G26, UVV, Belastungsübung, Einsatzübung, Fortbildung und Sonstiges, jeweils mit Datum,
-gültig bis, Ort, Gerät, Dauer und Bemerkung. Diese Einträge zeigt der Atemschutzpass an.
+gültig bis, Ort, Gerät, Dauer, Bemerkung und optional der Bescheinigung als Foto oder PDF.
+Diese Einträge zeigt der Atemschutzpass an, mit Link auf die Bescheinigung.
+
+## Nachweise nachträglich hochladen
+
+Bei jedem Eintrag mit Nachweis-Spalte (Lehrgänge, Führerscheine, Atemschutz, Laufbahn)
+lädst du mit **+ hochladen** auch später noch ein Foto oder PDF hoch. Mit **ändern** ersetzt
+du die Datei oder entfernst sie. Das Handy bietet dabei direkt die Kamera an.
 
 ## Laufbahn
 

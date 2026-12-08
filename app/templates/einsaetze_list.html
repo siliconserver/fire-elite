@@ -2,16 +2,41 @@
 {% block title %}Einsätze{% endblock %}
 {% block content %}
 {% from "_pdf_button.html" import pdf_button %}
-<h1>Einsätze <span class="count">{{ einsaetze|length }}</span></h1>
+<h1>Einsätze <span class="count">{{ einsaetze|length }}{% if filter.aktiv %} von {{ gesamt }}{% endif %}</span></h1>
 
 <div class="actions no-print" style="margin-bottom:1rem;">
   {% if user.role.value == "admin" %}
   <a href="/einsaetze/new" class="btn">+ Neuer Einsatz</a>
   <a href="/einsaetze/import" class="btn-secondary">CSV-Import</a>
   {% endif %}
-  <a href="/einsaetze/export.csv" class="btn-secondary" download>Als CSV exportieren</a>
+  <a href="/einsaetze/export.csv{{ filter.query_string }}" class="btn-secondary" download>{{ "Auswahl" if filter.aktiv else "Als CSV" }} exportieren</a>
   {{ pdf_button("Fire Elite Einsätze") }}
 </div>
+
+<form method="get" action="/einsaetze" class="filter-bar no-print" role="search">
+  <label class="filter-q"><span class="sr-only">Suche</span>
+    <input type="search" name="q" value="{{ filter.q }}" placeholder="Suchen: Ort, Stichwort, Bemerkung, Fahrzeug, Nr." autocomplete="off">
+  </label>
+  <label><span class="sr-only">Jahr</span>
+    <select name="jahr"><option value="">Alle Jahre</option>
+      {% for j in jahre %}<option value="{{ j }}"{% if filter.jahr == j %} selected{% endif %}>{{ j }}</option>{% endfor %}
+    </select></label>
+  <label><span class="sr-only">Art</span>
+    <select name="art"><option value="">Alle Arten</option>
+      {% for a in arten %}<option value="{{ a }}"{% if filter.art == a %} selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select></label>
+  <label><span class="sr-only">Funktion</span>
+    <select name="funktion"><option value="">Alle Funktionen</option>
+      {% for x in funktionen %}<option value="{{ x }}"{% if filter.funktion == x %} selected{% endif %}>{{ x }}</option>{% endfor %}
+    </select></label>
+  <label><span class="sr-only">Einsatzmittel</span>
+    <select name="fahrzeug"><option value="">Alle Einsatzmittel</option>
+      {% for fz in fahrzeuge %}<option value="{{ fz.id }}"{% if filter.fahrzeug == fz.id %} selected{% endif %}>{{ fz.name }}</option>{% endfor %}
+    </select></label>
+  <label class="checkbox"><input type="checkbox" name="agt" value="1"{% if filter.agt %} checked{% endif %}> nur unter Atemschutz</label>
+  <button type="submit" class="btn btn-sm">Filtern</button>
+  {% if filter.aktiv %}<a href="/einsaetze" class="btn-secondary btn-sm">Zurücksetzen</a>{% endif %}
+</form>
 
 <div class="table-wrap">
 <table class="data-table clickable-rows">
@@ -42,7 +67,7 @@
       <td class="hide-sm">{% if e.angeschnauft %}{{ e.agt.value if e.agt else "—" }}{% else %}—{% endif %}</td>
     </tr>
   {% else %}
-    <tr><td colspan="9" class="muted">Noch keine Einsätze erfasst.</td></tr>
+    <tr><td colspan="9" class="muted">{% if filter.aktiv %}Keine Einsätze passen zur Suche.{% else %}Noch keine Einsätze erfasst.{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -51,6 +76,10 @@
 
 {% block scripts %}
 <script>
+// Auswahllisten und Häkchen filtern sofort, der Suchtext mit Enter oder „Filtern“
+document.querySelectorAll(".filter-bar select, .filter-bar input[type=checkbox]").forEach(function (el) {
+  el.addEventListener("change", function () { el.form.submit(); });
+});
 document.querySelectorAll("tr[data-href]").forEach(function (row) {
   row.addEventListener("click", function (ev) {
     if (ev.target.closest("a")) return;

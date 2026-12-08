@@ -51,7 +51,7 @@
     Personalakte ein. Realeinsätze und Übungen kommen automatisch aus den Einsätzen und Übungen (Funktion AGT, angeschnauft).</p>
   <div class="table-wrap">
   <table class="data-table">
-    <thead><tr><th>Datum</th><th>Art</th><th>Ort</th><th>Gerät</th><th>Dauer</th><th>Bemerkung</th>
+    <thead><tr><th>Datum</th><th>Art</th><th>Ort</th><th>Gerät</th><th>Dauer</th><th>Bemerkung</th><th>Nachweis</th>
 </tr></thead>
     <tbody>
     {% for e in eintraege %}
@@ -63,9 +63,10 @@
         <td>{{ e.geraet or "—" }}</td>
         <td>{{ (e.dauer_min ~ " min") if e.dauer_min else "—" }}</td>
         <td>{{ e.bemerkung or "" }}</td>
+        <td>{% if e.nachweis %}<a href="/personalakte/atemschutz/{{ e.id }}/nachweis" target="_blank" rel="noopener">öffnen</a>{% else %}—{% endif %}</td>
       </tr>
     {% else %}
-      <tr><td colspan="6" class="muted">Noch keine Einträge.</td></tr>
+      <tr><td colspan="7" class="muted">Noch keine Einträge.</td></tr>
     {% endfor %}
     </tbody>
   </table>

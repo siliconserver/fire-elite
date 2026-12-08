@@ -3,6 +3,17 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.34 (2026-12-08)
+- Personalakte: Atemschutz-Nachweise (G26, UVV, Belastungsübung …) bekommen wie Lehrgänge eine Datei, z. B. die G26-Bescheinigung als Foto oder PDF; der Atemschutzpass verlinkt sie
+- Personalakte: Nachweise lassen sich bei jedem Eintrag nachträglich hochladen, ersetzen und entfernen („+ hochladen“ bzw. „ändern“)
+- Einsätze: Suchfeld über der Liste (Ort, Adresse, Stichwort, Bemerkung, Einsatzmittel, Nummer) und Filter nach Jahr, Art, Funktion, Einsatzmittel und „nur unter Atemschutz“
+- Übungen: Suche nach Thema, Ort und Bemerkung, Filter nach Jahr, Art, Funktion und Atemschutz
+- Die Zahl über der Liste zeigt „x von y“, der CSV-Export nimmt nur die gefilterte Auswahl, die gefilterte Liste lässt sich als Lesezeichen speichern
+- Einstellungen → Datensicherung: „Alles als ZIP herunterladen“ mit Einsätzen und Übungen als CSV (wieder einspielbar), allen Daten als JSON und allen Bildern, Foto und Nachweisen; ohne Passwörter und 2FA-Schlüssel
+- Profil → Darstellung: Neue Auswahl „Design“ mit Vorschau: Standard, Leitstelle (kompakt, eckig, dichte Tabellen), Einsatzbuch (Papierton, Serifen, linierte Tabellen) und Signal (große Schrift und Knöpfe, starker Kontrast, Warnstreifen)
+- Jedes Design gibt es hell und dunkel und mit jeder Akzentfarbe; Ausdrucke und PDFs bleiben schlicht auf weißem Papier
+- Datenbank: erste Alembic-Revision nach der Basis (0002) für die neuen Spalten
+
 ## 1.33 (2026-12-08)
 - Anmelden: Nach fünf falschen Passwörtern in 15 Minuten ist der Benutzername 15 Minuten gesperrt, beim 2FA-Code genauso; danach geht es wieder beim Passwort los
 - Anmelden: Fehlversuche stehen mit Benutzername und Adresse im Log (z. B. für fail2ban), unbekannte Namen dauern gleich lang wie bekannte

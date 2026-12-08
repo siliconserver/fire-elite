@@ -55,6 +55,8 @@ class User(Base):
     theme = Column(String(8), nullable=False, default="system", server_default="system")
     # Akzentfarbe (Buttons, Links, Diagramme), siehe ACCENTS in main.py
     accent = Column(String(16), nullable=False, default="orange", server_default="orange")
+    # Design (1.34): Formen, Schrift und Dichte, unabhängig von Hell/Dunkel und Akzentfarbe
+    design = Column(String(16), nullable=False, default="standard", server_default="standard")
 
     # Handynummer im internationalen Format (+491701234567)
     phone = Column(String(20), nullable=True)
@@ -258,6 +260,9 @@ class AtemschutzEintrag(Base):
     geraet = Column(Enum(AgtGeraet), nullable=True)
     dauer_min = Column(Integer, nullable=True)
     bemerkung = Column(Text, nullable=True)
+    # Nachweis (Foto oder PDF), z. B. die G26-Bescheinigung (1.34), im Ordner
+    # personalakte/nachweise/atemschutz/ des Mandanten
+    nachweis = Column(String(255), nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 

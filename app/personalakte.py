@@ -495,10 +495,20 @@ def foto_path(akte) -> Path:
     return path
 
 
+def _nachweis_dir(eintrag) -> Path:
+    """Nachweise der Akte liegen unter nachweise/, die der Atemschutz-Einträge
+    (1.34) unter nachweise/atemschutz/, weil beide Tabellen eigene IDs haben."""
+    base = akte_dir(eintrag.tenant_id) / "nachweise"
+    return base / "atemschutz" if isinstance(eintrag, models.AtemschutzEintrag) else base
+
+
 def save_nachweis(eintrag, upload) -> bool:
+    """Speichert (oder ersetzt) den Nachweis eines Eintrags. Der Dateiname
+    bekommt eine Zufallsendung, damit ein Ersatz mit gleichem Namen die neue
+    Datei nicht gleich wieder löscht."""
     original = Path(upload.filename or "")
-    stem = f"{eintrag.id}-{pictures._safe_part(original.stem, 60)}"
-    name = _store(upload, akte_dir(eintrag.tenant_id) / "nachweise", stem, NACHWEIS_EXTENSIONS)
+    stem = f"{eintrag.id}-{pictures._safe_part(original.stem, 60)}-{uuid.uuid4().hex[:6]}"
+    name = _store(upload, _nachweis_dir(eintrag), stem, NACHWEIS_EXTENSIONS)
     if not name:
         return False
     delete_nachweis(eintrag)
@@ -508,8 +518,11 @@ def save_nachweis(eintrag, upload) -> bool:
 
 def delete_nachweis(eintrag):
     if eintrag.nachweis:
-        path = akte_dir(eintrag.tenant_id) / "nachweise" / eintrag.nachweis
-        if path.is_file():
+        try:
+            path = _safe(_nachweis_dir(eintrag) / eintrag.nachweis, eintrag.tenant_id)
+        except FileNotFoundError:
+            path = None
+        if path and path.is_file():
             path.unlink()
         eintrag.nachweis = None
 
@@ -517,7 +530,7 @@ def delete_nachweis(eintrag):
 def nachweis_path(eintrag) -> Path:
     if not eintrag.nachweis:
         raise FileNotFoundError
-    path = _safe(akte_dir(eintrag.tenant_id) / "nachweise" / eintrag.nachweis, eintrag.tenant_id)
+    path = _safe(_nachweis_dir(eintrag) / eintrag.nachweis, eintrag.tenant_id)
     if not path.is_file():
         raise FileNotFoundError
     return path

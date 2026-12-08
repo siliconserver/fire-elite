@@ -23,6 +23,18 @@
       </label>
       {% endfor %}
     </fieldset>
+    <fieldset class="full design-picker">
+      <legend>Design</legend>
+      {% for value, (label, text) in designs.items() %}
+      <label class="design-option">
+        <input type="radio" name="design" value="{{ value }}"{% if (user.design or "standard") == value %} checked{% endif %}>
+        <span class="design-sample design-sample-{{ value }}" aria-hidden="true">
+          <span class="ds-bar"></span><span class="ds-title">Aa 112</span><span class="ds-line"></span><span class="ds-line short"></span><span class="ds-btn"></span>
+        </span>
+        <span class="design-text"><strong>{{ label }}</strong><span class="muted small">{{ text }}</span></span>
+      </label>
+      {% endfor %}
+    </fieldset>
     <div class="full actions">
       <button type="submit" class="btn">Speichern</button>
     </div>

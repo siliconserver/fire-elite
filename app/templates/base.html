@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="de"{% if user and user.theme in ("light", "dark") %} data-theme="{{ user.theme }}"{% endif %}{% if user and user.accent and user.accent != "orange" %} data-accent="{{ user.accent }}"{% endif %}>
+<html lang="de"{% if user and user.theme in ("light", "dark") %} data-theme="{{ user.theme }}"{% endif %}{% if user and user.accent and user.accent != "orange" %} data-accent="{{ user.accent }}"{% endif %}{% if user and user.design and user.design != "standard" %} data-design="{{ user.design }}"{% endif %}>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>{% block title %}Fire Elite{% endblock %}</title>
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/designs.css">
 
 <link rel="manifest" href="/static/manifest.json">
 {% if user and user.theme == "light" %}

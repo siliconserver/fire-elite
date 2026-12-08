@@ -115,6 +115,7 @@ def eintraege(db) -> list:
             "geraet": e.geraet.value if e.geraet else None,
             "dauer_min": e.dauer_min,
             "bemerkung": e.bemerkung,
+            "nachweis": e.nachweis,
         })
     rows.sort(key=lambda r: (r["datum"], r["id"] or 0), reverse=True)
     return rows

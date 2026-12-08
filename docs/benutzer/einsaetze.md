@@ -3,6 +3,14 @@
 Unter **Einsätze** steht die Liste aller Einsätze, neueste zuerst. Ein Klick öffnet den
 Einsatz mit allen Angaben, Karte und Bildern.
 
+## Suchen und filtern
+
+Das Suchfeld über der Liste findet Einsätze nach Ort, Adresse, Stichwort, Bemerkung,
+Einsatzmittel oder Einsatznummer. Mehrere Wörter müssen alle vorkommen, z.B. `B2 Nordstadt`.
+Daneben filterst du nach Jahr, Art, Funktion, Einsatzmittel und „nur unter Atemschutz“.
+Über dem Ergebnis steht, wie viele Einsätze von allen passen; **Zurücksetzen** zeigt wieder
+alle. Die Adresse der gefilterten Liste kannst du als Lesezeichen speichern.
+
 ## Neuer Einsatz
 
 **+ Neuer Einsatz** öffnet das Formular:
@@ -44,5 +52,6 @@ verschoben, zieht der Bildordner mit um.
 ## Export
 
 - **Als CSV exportieren**: alle Einsätze im Format des [CSV-Imports](csv-import.md), z.B. als
-  eigene Sicherung oder für eine Tabellenkalkulation.
+  eigene Sicherung oder für eine Tabellenkalkulation. Ist ein Filter gesetzt, heißt der Knopf
+  **Auswahl exportieren** und nimmt nur die gefilterten Einsätze.
 - **Als PDF exportieren**: die Liste oder ein einzelner Einsatz über den Druckdialog.

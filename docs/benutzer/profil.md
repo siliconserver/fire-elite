@@ -7,6 +7,17 @@ Das Profil erreichst du rechts oben über deinen Namen. Dort steht dein Vorname 
 
 - **Farbschema**: hell, dunkel oder wie das Gerät.
 - **Akzentfarbe**: Farbe für Schaltflächen, Links und Diagramme.
+- **Design**: wie Elite aussieht, unabhängig von Farbschema und Akzentfarbe.
+    - *Standard*: ruhig und abgerundet.
+    - *Leitstelle*: kompakt und technisch, eckige Formen, dichte Tabellen mit Zebrastreifen,
+      breitere Seiten. Gut, wenn viel auf einen Blick passen soll.
+    - *Einsatzbuch*: wie ein gedrucktes Buch mit Papierton, Serifen-Überschriften und
+      linierten Tabellen.
+    - *Signal*: große Schrift, große Knöpfe und starker Kontrast, gut fürs Handy draußen,
+      in der Sonne und mit Handschuhen.
+
+Das Design gilt nur für deinen Benutzer. Ausdrucke und PDFs bleiben immer schlicht auf weißem
+Papier.
 
 ## Benachrichtigungen
 

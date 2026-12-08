@@ -28,8 +28,19 @@ versenden** schickt ihn sofort. Damit Mails rausgehen, muss der Elite-Admin eine
   ist er vergeben, sagt Elite das. Das gilt auch beim Anlegen.
 - **2FA abschalten**, wenn jemand sein Handy verloren hat.
 
-## Datensicherung
+## Datensicherung und Export
 
 Der Server sichert alle Daten täglich; darum kümmert sich der Elite-Admin. Für eine eigene
-Kopie lädst du hier **Einsätze als CSV** und **Alle Bilder als tar.gz** herunter. Die
-CSV-Datei lässt sich über den [CSV-Import](csv-import.md) wieder einspielen.
+Kopie, oder wenn du mit deinen Daten umziehen willst, lädst du mit **Alles als ZIP
+herunterladen** alles auf einmal herunter:
+
+| Datei | Inhalt |
+|---|---|
+| `einsaetze.csv` | alle Einsätze, wieder einspielbar über den [CSV-Import](csv-import.md) |
+| `uebungen.csv` | alle Übungen, wieder einspielbar über den [Übungen-Import](uebungen.md#ubungen-importieren) |
+| `daten.json` | alle Daten deines Mandanten als JSON: Einsätze, Übungen, Fahrzeuge, Personalakte, Atemschutz, Einstellungen und Benutzer |
+| `dateien/` | Bilder zu Einsätzen und Übungen, Foto und Nachweise der Personalakte |
+| `LIESMICH.txt` | kurze Erklärung |
+
+Passwörter, 2FA-Schlüssel und Zugangsdaten zum Mailserver sind nicht im Export. Einzeln gibt
+es weiterhin **Nur Einsätze als CSV** und **Nur Bilder als tar.gz**.

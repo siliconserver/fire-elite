@@ -36,13 +36,15 @@ Den Einsatzbericht schreibt die Wehr, aber deine eigene Bilanz führt niemand f�
 | **Übungen** | Eigene Liste mit Thema, Art, Dauer und Fotos. Dienststunden für Einsätze, Übungen und gesamt, AGT-Übungen zählen im Atemschutzpass. |
 | **Jahresrückblick** | Seite und PDF je Jahr mit Vergleich zum Vorjahr, kommt im Januar automatisch per Telegram, Signal oder E-Mail. |
 | **Einsatzkarte** | Adresse über OpenStreetMap suchen, Stecknadel verschieben, Karte im Einsatzdetail und im PDF. Das Menü „Karte“ zeigt alle Einsätze auf einen Blick. |
-| **Personalakte** | Foto, Lehrgänge mit Nachweisen, Führerscheine mit Ablauf-Erinnerung, Beförderungen, Funktionen und Ehrungen. Dienstgrade, Funktionen und Ehrenzeichen für alle 16 Bundesländer vorbelegt. |
+| **Personalakte** | Foto, Lehrgänge und G26-Bescheinigungen mit Nachweis als Foto oder PDF, Führerscheine mit Ablauf-Erinnerung, Beförderungen, Funktionen und Ehrungen. Dienstgrade, Funktionen und Ehrenzeichen für alle 16 Bundesländer vorbelegt. |
 | **Atemschutzpass** | Tauglichkeit als Ampel aus Lehrgang, G26, Belastungsübung, UVV und Einsatz oder Übung. Realeinsätze kommen automatisch aus den Einsätzen, Erinnerungen vor Ablauf, Export als PDF. |
 | **Erinnerungsbilder** | Beliebig viele Fotos pro Einsatz und Übung, unverändert gespeichert und nur nach Anmeldung sichtbar. |
 | **Wochenreport & Benachrichtigungen** | Wöchentliche Zusammenfassung per E-Mail, Telegram oder Signal. Tag, Uhrzeit und Text stellst du selbst ein. |
-| **Export & Import** | Statistiken, Dashboard, Listen und einzelne Einsätze als PDF, Einsätze und Übungen als CSV. Bestehende Einsätze per CSV übernehmen. |
+| **Suchen & Filtern** | Einsätze und Übungen nach Ort, Stichwort, Bemerkung, Fahrzeug oder Nummer durchsuchen, nach Jahr, Art, Funktion und Atemschutz filtern. |
+| **Export & Import** | Statistiken, Dashboard, Listen und einzelne Einsätze als PDF, Einsätze und Übungen als CSV, alles zusammen mit Bildern und Nachweisen als ZIP. Bestehende Einsätze per CSV übernehmen. |
+| **Designs** | Vier Designs (Standard, Leitstelle, Einsatzbuch, Signal), jeweils hell oder dunkel und mit eigener Akzentfarbe. |
 | **Mandanten** | Mehrere Personen auf einem Server, jede mit eigenen Einsätzen, Fahrzeugen, Einstellungen, Benutzern und Bildern. Der Elite-Admin verwaltet Mandanten und Backups, sieht aber keine Daten der Mandanten. |
-| **Benutzer & Sicherheit** | Admins und Viewer je Mandant, Zwei-Faktor-Anmeldung mit einer Authenticator-App (Google Authenticator, Authy …). |
+| **Benutzer & Sicherheit** | Admins und Viewer je Mandant, Zwei-Faktor-Anmeldung mit einer Authenticator-App (Google Authenticator, Authy …), Sperre nach Fehlversuchen und Schutz gegen fremde Formulare. |
 | **Backups** | Tägliche Sicherung von Datenbank und Bildern, dazu manuelle Sicherung, Download und Wiederherstellung in der Weboberfläche. |
 | **Updates** | „Über Elite“ zeigt alle Versionen mit Commits und meldet, wenn eine neuere Version auf GitHub liegt. |
 
