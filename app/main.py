@@ -833,6 +833,7 @@ def statistiken(
     from_date: str = Query(None, alias="from"),
     to_date: str = Query(None, alias="to"),
     quelle: str = "einsaetze",
+    geraet: str = "",
     db: Session = Depends(get_db),
 ):
     user = current_user(request, db)
@@ -841,13 +842,18 @@ def statistiken(
 
     if quelle not in crud.STAT_QUELLEN:
         quelle = "einsaetze"
+    if geraet not in {k for k, _ in atemschutz.GERAETE}:
+        geraet = ""
     start, end = crud.resolve_range(preset, from_date, to_date)
     stats = crud.get_extended_stats(db, start, end, quelle)
     dienst = crud.dienst_summary(db, start, end)
+    agt = atemschutz.zeit_statistik(db, start, end, geraet)
     charts = {k: stats[k] for k in (
         "by_weekday", "by_month", "by_year", "by_hour", "by_duration", "avg_duration_by_art",
     )}
     charts["dienst_per_month"] = dienst["per_month"]
+    charts["agt_by_year"] = agt["by_year"]
+    charts["agt_serien"] = agt["serien"]
     charts_json = json.dumps(charts).replace("</", "<\\/")
 
     return render(
@@ -857,6 +863,9 @@ def statistiken(
             "user": user,
             "stats": stats,
             "dienst": dienst,
+            "agt": agt,
+            "geraet": geraet,
+            "agt_namen": atemschutz.GERAET_NAMEN,
             "quelle": quelle,
             "quellen": crud.STAT_QUELLEN,
             "W": STAT_WORTE[quelle],

@@ -3,6 +3,12 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.35 (2026-12-08)
+- Statistiken: Neuer Abschnitt „Zeit unter Atemschutz“ mit der Gesamtzeit im gewählten Zeitraum, Anzahl, Durchschnitt und dem längsten Einsatz unter Atemschutz
+- Filter nach Gerät: Alle, PA (Pressluftatmer), Filter und CSA (Chemikalienschutzanzug), jeweils mit der Zeit des Geräts; der Filter bleibt beim Wechsel von Zeitraum und Auswertung erhalten
+- Grundlage sind dieselben Einträge wie im Atemschutzpass: Einsätze und Übungen mit Funktion AGT und „angeschnauft“ sowie Belastungsübungen, Fortbildungen usw. aus der Personalakte
+- Diagramm „Minuten je Jahr“ nach Gerät und Aufteilung nach Herkunft (Realeinsatz, Einsatzübung, Belastungsübung …); Einträge ohne Minuten werden als Hinweis gezählt
+
 ## 1.34 (2026-12-08)
 - Personalakte: Atemschutz-Nachweise (G26, UVV, Belastungsübung …) bekommen wie Lehrgänge eine Datei, z. B. die G26-Bescheinigung als Foto oder PDF; der Atemschutzpass verlinkt sie
 - Personalakte: Nachweise lassen sich bei jedem Eintrag nachträglich hochladen, ersetzen und entfernen („+ hochladen“ bzw. „ändern“)
