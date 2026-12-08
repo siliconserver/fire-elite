@@ -1,5 +1,6 @@
 import logging
 import io
+from contextlib import asynccontextmanager
 import json
 import os
 from pathlib import Path
@@ -35,16 +36,39 @@ import pictures
 import tenancy
 import updates
 import scheduler
+import schema
+import security
 from crud import BERLIN
 from database import Base, engine, get_db
 
+@asynccontextmanager
+async def lifespan(_app):
+    on_startup()
+    yield
+    sched = getattr(_app.state, "scheduler", None)
+    if sched:
+        sched.shutdown(wait=False)
+
+
 # /docs gehört der Benutzer-Doku (Issue #50), deshalb keine Swagger-/OpenAPI-Seiten
-app = FastAPI(title="Fire Elite", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Fire Elite", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.add_middleware(
-    SessionMiddleware, secret_key=os.environ.get("SECRET_KEY", "change-me-please")
+    SessionMiddleware,
+    secret_key=security.SECRET_KEY,
+    https_only=security.cookie_secure(),
+    same_site="lax",
 )
-app.mount("/static", StaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="templates")
+# zuletzt hinzugefügt = läuft zuerst: CSRF-Prüfung vor allem anderen
+app.add_middleware(security.SecurityMiddleware)
+APP_DIR = Path(__file__).resolve().parent
+app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
+templates = Jinja2Templates(directory=APP_DIR / "templates")
+
+
+def render(name: str, context: dict, status_code: int = 200):
+    """Template-Antwort; der Kontext enthält immer "request" (seit Starlette 1.0
+    ist die Anfrage ein eigenes Argument)."""
+    return templates.TemplateResponse(context["request"], name, context, status_code=status_code)
 
 
 def _doku_verzeichnis():
@@ -81,7 +105,7 @@ else:
 def service_worker():
     # aus dem Root-Pfad statt /static/sw.js ausgeliefert, damit der Scope
     # die ganze App abdeckt und nicht nur /static/
-    with open("static/sw.js", encoding="utf-8") as f:
+    with open(APP_DIR / "static" / "sw.js", encoding="utf-8") as f:
         js = f.read().replace("__APP_VERSION__", APP_VERSION)
     return Response(js, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
@@ -271,118 +295,6 @@ def _parse_local_dt(value: str) -> datetime:
     return datetime.strptime(value, "%Y-%m-%dT%H:%M").replace(tzinfo=BERLIN)
 
 
-def migrate_schema():
-    """Tabellen anlegen und neue Spalten nachziehen. Läuft beim Start und nach
-    einem Restore, weil ein älteres Backup die Tabellen ohne neuere Spalten
-    zurückspielt. Alle Schritte sind wiederholbar."""
-    Base.metadata.create_all(bind=engine)
-    # create_all legt keine neuen Spalten in bestehenden Tabellen an
-    with engine.begin() as conn:
-        conn.execute(text(
-            "ALTER TABLE users ADD COLUMN IF NOT EXISTS theme VARCHAR(8) NOT NULL DEFAULT 'system'"
-        ))
-        conn.execute(text(
-            "ALTER TABLE users ADD COLUMN IF NOT EXISTS accent VARCHAR(16) NOT NULL DEFAULT 'orange'"
-        ))
-        conn.execute(text("ALTER TABLE einsaetze ADD COLUMN IF NOT EXISTS bilder_ordner VARCHAR(255)"))
-        conn.execute(text("ALTER TABLE einsaetze ADD COLUMN IF NOT EXISTS agt_dauer_min INTEGER"))
-        conn.execute(text("ALTER TABLE einsaetze ADD COLUMN IF NOT EXISTS adresse VARCHAR(255)"))
-        conn.execute(text("ALTER TABLE einsaetze ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION"))
-        conn.execute(text("ALTER TABLE einsaetze ADD COLUMN IF NOT EXISTS lon DOUBLE PRECISION"))
-        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(20)"))
-        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id VARCHAR(32)"))
-        conn.execute(text(
-            "ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_channels VARCHAR(255) NOT NULL DEFAULT ''"
-        ))
-        _migrate_tenants(conn)
-        conn.execute(text("ALTER TABLE settings ADD COLUMN IF NOT EXISTS bundesland VARCHAR(4)"))
-        for col, typ in (("smtp_host", "VARCHAR(255)"), ("smtp_port", "INTEGER"), ("smtp_user", "VARCHAR(255)"),
-                         ("smtp_password", "VARCHAR(255)"), ("smtp_from", "VARCHAR(255)"),
-                         ("smtp_from_name", "VARCHAR(255)"),
-                         ("smtp_tls", "VARCHAR(8)"), ("rueckblick_gesendet", "INTEGER"),
-                         ("footer_impressum", "TEXT"), ("footer_datenschutz", "TEXT"),
-                         ("footer_freitext", "TEXT")):
-            conn.execute(text(f"ALTER TABLE settings ADD COLUMN IF NOT EXISTS {col} {typ}"))
-        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255)"))
-        personalakte.migrate(conn)
-
-
-def _migrate_tenants(conn):
-    """Mandanten (Issue #27): Spalten anlegen und alles, was noch keinem
-    Mandanten gehört (Daten aus der Zeit davor oder aus einem alten Backup),
-    dem ersten Mandanten zuordnen."""
-    fk = "INTEGER REFERENCES tenants(id) ON DELETE CASCADE"
-    for table in ("users", "einsaetze", "einsatzmittel", "settings"):
-        conn.execute(text(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS tenant_id {fk}"))
-    conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS elite BOOLEAN NOT NULL DEFAULT false"))
-
-    legacy = conn.execute(text(
-        "SELECT (SELECT count(*) FROM einsaetze WHERE tenant_id IS NULL)"
-        " + (SELECT count(*) FROM einsatzmittel WHERE tenant_id IS NULL)"
-        " + (SELECT count(*) FROM users WHERE tenant_id IS NULL AND NOT elite)"
-    )).scalar()
-    tenant_id = conn.execute(text("SELECT min(id) FROM tenants")).scalar()
-    if legacy:
-        if tenant_id is None:
-            tenant_id = conn.execute(text(
-                "INSERT INTO tenants (name) VALUES ('Mandant 1') RETURNING id"
-            )).scalar()
-        for table in ("einsaetze", "einsatzmittel"):
-            conn.execute(text(f"UPDATE {table} SET tenant_id = :t WHERE tenant_id IS NULL"), {"t": tenant_id})
-        conn.execute(text("UPDATE users SET tenant_id = :t WHERE tenant_id IS NULL AND NOT elite"), {"t": tenant_id})
-        # Die alte einzige Settings-Zeile bleibt die globale (Backup-Zeit), der
-        # Mandant bekommt eine Kopie mit seinen Wochenreport-Einstellungen.
-        has_own = conn.execute(text("SELECT count(*) FROM settings WHERE tenant_id = :t"), {"t": tenant_id}).scalar()
-        if not has_own:
-            conn.execute(text(
-                "INSERT INTO settings (id, tenant_id, admin_email, weekly_report_day, weekly_report_time,"
-                " backup_time, backup_retention, weekly_report_subject, weekly_report_intro)"
-                " SELECT (SELECT coalesce(max(id), 0) + 1 FROM settings), :t, admin_email, weekly_report_day,"
-                " weekly_report_time, backup_time, backup_retention, weekly_report_subject, weekly_report_intro"
-                " FROM settings WHERE tenant_id IS NULL ORDER BY id LIMIT 1"
-            ), {"t": tenant_id})
-
-    for table in ("einsaetze", "einsatzmittel"):
-        conn.execute(text(f"ALTER TABLE {table} ALTER COLUMN tenant_id SET NOT NULL"))
-    # Einsatznummern und Fahrzeugnamen sind nur noch je Mandant eindeutig
-    conn.execute(text("DROP INDEX IF EXISTS ix_einsaetze_nummer"))
-    conn.execute(text("CREATE INDEX IF NOT EXISTS ix_einsaetze_nummer ON einsaetze (nummer)"))
-    conn.execute(text("ALTER TABLE einsatzmittel DROP CONSTRAINT IF EXISTS einsatzmittel_name_key"))
-    for table, name, cols in (
-        ("einsaetze", "uq_einsaetze_tenant_nummer", "tenant_id, nummer"),
-        ("einsatzmittel", "uq_einsatzmittel_tenant_name", "tenant_id, name"),
-        ("settings", "settings_tenant_id_key", "tenant_id"),
-    ):
-        conn.execute(text(
-            f"DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = '{name}') THEN "
-            f"ALTER TABLE {table} ADD CONSTRAINT {name} UNIQUE ({cols}); END IF; END $$"
-        ))
-    for table in ("users", "einsaetze", "einsatzmittel"):
-        conn.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{table}_tenant_id ON {table} (tenant_id)"))
-    _ensure_username_lower_index(conn)
-
-    if tenant_id is not None:
-        pictures.move_legacy_folders(tenant_id)
-
-
-def _ensure_username_lower_index(conn):
-    """Benutzernamen sind ohne Groß-/Kleinschreibung eindeutig (1.31). Gibt es
-    in einer alten Installation schon „Max“ und „max“, bleibt der Index weg und
-    das Log nennt die Namen; die App prüft beim Anlegen und Umbenennen trotzdem."""
-    dupes = conn.execute(text(
-        "SELECT lower(username), string_agg(username, ', ') FROM users "
-        "GROUP BY lower(username) HAVING count(*) > 1"
-    )).all()
-    if dupes:
-        names = "; ".join(row[1] for row in dupes)
-        print(f"Hinweis: Benutzernamen unterscheiden sich nur in Groß-/Kleinschreibung ({names}). "
-              "Bitte einen davon umbenennen, dann wird beim nächsten Start der eindeutige Index angelegt.")
-        return
-    conn.execute(text(
-        "CREATE UNIQUE INDEX IF NOT EXISTS uq_users_username_lower ON users (lower(username))"
-    ))
-
-
 def ensure_elite_admin(db: Session):
     """Legt den Elite-Admin aus ELITE_ADMIN_USERNAME/ELITE_ADMIN_PASSWORD an,
     falls es noch keinen gibt."""
@@ -412,9 +324,9 @@ def ensure_elite_admin(db: Session):
         print(f"Elite-Admin '{username}' angelegt.")
 
 
-@app.on_event("startup")
 def on_startup():
     bootstrap()
+    security.warn_insecure_config()
     app.state.scheduler = scheduler.start_scheduler()
     updates.refresh_in_background(APP_VERSION)
 
@@ -422,7 +334,7 @@ def on_startup():
 def bootstrap():
     """Schema, Elite-Admin und Grundausstattung aller Mandanten. Beim Start und
     nach einem Restore."""
-    migrate_schema()
+    schema.upgrade_database()
 
     db = tenancy.system_session()
     try:
@@ -463,7 +375,10 @@ def bootstrap():
 def login_form(request: Request):
     if request.session.get("user_id"):
         return RedirectResponse("/", status_code=303)
-    return templates.TemplateResponse("login.html", {"request": request, "error": None})
+    return render("login.html", {"request": request, "error": None})
+
+
+_DUMMY_HASH = auth.hash_password("elite-dummy-passwort")
 
 
 def _login_user(db: Session, username: str):
@@ -485,14 +400,28 @@ def login(
     password: str = Form(...),
     db: Session = Depends(get_db),
 ):
-    user = _login_user(db, username)
-    if not user or not auth.verify_password(password, user.password_hash):
-        return templates.TemplateResponse(
-            "login.html",
-            {"request": request, "error": "Benutzername oder Passwort falsch"},
-            status_code=401,
-        )
+    key = security.login_key(username)
+    locked = security.login_throttle.locked_for(key)
+    if locked:
+        logger.warning("Anmeldung gesperrt: %r von %s", username, security.client_ip(request))
+        return render("login.html", {"request": request, "error": security.lock_message(locked)},
+                      status_code=429)
 
+    user = _login_user(db, username)
+    if user:
+        ok = auth.verify_password(password, user.password_hash)
+    else:
+        auth.verify_password(password, _DUMMY_HASH)  # gleiche Laufzeit wie bei echten Namen
+        ok = False
+    if not ok:
+        logger.warning("Anmeldung fehlgeschlagen: %r von %s", username, security.client_ip(request))
+        locked = security.login_throttle.fail(key)
+        error = security.lock_message(locked) if locked else "Benutzername oder Passwort falsch"
+        return render("login.html", {"request": request, "error": error},
+                      status_code=429 if locked else 401)
+
+    security.login_throttle.reset(key)
+    request.session.clear()
     if user.totp_enabled:
         request.session["pending_2fa_user_id"] = user.id
         return RedirectResponse("/login/2fa", status_code=303)
@@ -505,7 +434,7 @@ def login(
 def login_2fa_form(request: Request):
     if not request.session.get("pending_2fa_user_id"):
         return RedirectResponse("/login", status_code=303)
-    return templates.TemplateResponse("login_2fa.html", {"request": request, "error": None})
+    return render("login_2fa.html", {"request": request, "error": None})
 
 
 @app.post("/login/2fa")
@@ -518,13 +447,25 @@ def login_2fa(request: Request, code: str = Form(...), db: Session = Depends(get
         db.query(models.User).execution_options(all_tenants=True)
         .filter(models.User.id == user_id).first()
     )
-    if not user or not user.totp_enabled or not pyotp.TOTP(user.totp_secret).verify(code, valid_window=1):
-        return templates.TemplateResponse(
-            "login_2fa.html",
-            {"request": request, "error": "Code ungültig"},
-            status_code=401,
-        )
+    key = security.totp_key(user_id)
+    locked = security.login_throttle.locked_for(key)
+    if not locked and (not user or not user.totp_enabled
+                       or not pyotp.TOTP(user.totp_secret).verify(code.strip(), valid_window=1)):
+        logger.warning("2FA-Code falsch: Benutzer %s von %s", user_id, security.client_ip(request))
+        locked = security.login_throttle.fail(key)
+        if not locked:
+            return render(
+                "login_2fa.html",
+                {"request": request, "error": "Code ungültig"},
+                status_code=401,
+            )
+    if locked:
+        # zurück zum Passwort, damit niemand mit einer halben Anmeldung weiterraten kann
+        request.session.pop("pending_2fa_user_id", None)
+        return render("login.html", {"request": request, "error": security.lock_message(locked)},
+                      status_code=429)
 
+    security.login_throttle.reset(key)
     del request.session["pending_2fa_user_id"]
     request.session["user_id"] = user.id
     return RedirectResponse("/", status_code=303)
@@ -546,7 +487,7 @@ def _rechtliche_seite(request: Request, db: Session, feld: str, titel: str):
     if rechtliches._ist_url(text_):
         return RedirectResponse(text_.strip(), status_code=303)
     user = current_user(request, db) if request.session.get("user_id") else None
-    return templates.TemplateResponse(
+    return render(
         "rechtliches.html",
         {"request": request, "user": user, "titel": titel, "inhalt": rechtliches.als_html(text_)},
     )
@@ -590,7 +531,7 @@ def about_page(request: Request, db: Session = Depends(get_db)):
         vt = updates.version_tuple(v["version"])
         v["installed"] = vt == installed
         v["newer"] = vt > installed
-    return templates.TemplateResponse(
+    return render(
         "about.html",
         {"request": request, "user": user, "versions": versions, "status": st},
     )
@@ -621,7 +562,7 @@ def profile_page(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
     if not user:
         return RedirectResponse("/login", status_code=303)
-    return templates.TemplateResponse(
+    return render(
         "profile.html",
         {
             "request": request,
@@ -775,7 +716,7 @@ def profile_2fa_setup_form(request: Request, db: Session = Depends(get_db)):
         request.session["pending_totp_secret"] = secret
 
     uri = pyotp.TOTP(secret).provisioning_uri(name=user.username, issuer_name="Fire Elite")
-    return templates.TemplateResponse(
+    return render(
         "profile_2fa_setup.html",
         {
             "request": request,
@@ -841,7 +782,7 @@ def dashboard(
     # beenden, falls Freitext (z.B. Bemerkungen/Ort) das enthält.
     stats_json = json.dumps(stats).replace("</", "<\\/")
 
-    return templates.TemplateResponse(
+    return render(
         "dashboard.html",
         {
             "request": request,
@@ -891,7 +832,7 @@ def statistiken(
     charts["dienst_per_month"] = dienst["per_month"]
     charts_json = json.dumps(charts).replace("</", "<\\/")
 
-    return templates.TemplateResponse(
+    return render(
         "statistiken.html",
         {
             "request": request,
@@ -957,7 +898,7 @@ def karte(
             "lon": e.lon,
         })
 
-    return templates.TemplateResponse(
+    return render(
         "karte.html",
         {
             "request": request,
@@ -1005,7 +946,7 @@ def einsaetze_list(request: Request, db: Session = Depends(get_db)):
         .order_by(models.Einsatz.nummer.desc())
         .all()
     )
-    return templates.TemplateResponse(
+    return render(
         "einsaetze_list.html", {"request": request, "user": user, "einsaetze": einsaetze}
     )
 
@@ -1035,7 +976,7 @@ def einsaetze_import_form(request: Request, db: Session = Depends(get_db)):
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
-    return templates.TemplateResponse(
+    return render(
         "einsaetze_import.html", {"request": request, "user": user, "error": None}
     )
 
@@ -1051,7 +992,7 @@ async def einsaetze_import(request: Request, file: UploadFile = File(...), db: S
     try:
         result = csv_import.import_csv(db, content)
     except csv_import.CsvImportError as exc:
-        return templates.TemplateResponse(
+        return render(
             "einsaetze_import.html",
             {"request": request, "user": user, "error": str(exc)},
             status_code=400,
@@ -1070,7 +1011,7 @@ def einsatz_new_form(request: Request, db: Session = Depends(get_db)):
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
-    return templates.TemplateResponse("einsatz_form.html", _einsatz_form_context(request, user, db))
+    return render("einsatz_form.html", _einsatz_form_context(request, user, db))
 
 
 @app.post("/einsaetze/new")
@@ -1133,7 +1074,7 @@ def einsatz_detail(einsatz_id: int, request: Request, db: Session = Depends(get_
     )
     if not einsatz:
         raise HTTPException(404, "Nicht gefunden")
-    return templates.TemplateResponse(
+    return render(
         "einsatz_detail.html",
         {
             "request": request,
@@ -1214,7 +1155,7 @@ def einsatz_edit_form(einsatz_id: int, request: Request, db: Session = Depends(g
     einsatz = db.query(models.Einsatz).filter(models.Einsatz.id == einsatz_id).first()
     if not einsatz:
         raise HTTPException(404, "Nicht gefunden")
-    return templates.TemplateResponse(
+    return render(
         "einsatz_form.html", _einsatz_form_context(request, user, db, einsatz)
     )
 
@@ -1317,7 +1258,7 @@ def jahresrueckblick_page(request: Request, jahr: int = None, db: Session = Depe
     # Im Januar zeigt die Seite zuerst das abgeschlossene Vorjahr
     jahr = jahr or (now.year - 1 if now.month == 1 else now.year)
     d = jahresrueckblick.data(db, jahr)
-    return templates.TemplateResponse(
+    return render(
         "jahresrueckblick.html",
         {
             "request": request,
@@ -1406,7 +1347,7 @@ def uebungen_list(request: Request, db: Session = Depends(get_db)):
         return RedirectResponse("/login", status_code=303)
     rows = db.query(models.Uebung).order_by(models.Uebung.start.desc()).all()
     stunden = round(sum((u.ende - u.start).total_seconds() for u in rows) / 3600, 1)
-    return templates.TemplateResponse(
+    return render(
         "uebungen_list.html", {"request": request, "user": user, "uebungen": rows, "stunden": stunden}
     )
 
@@ -1443,7 +1384,7 @@ def uebungen_import_form(request: Request, db: Session = Depends(get_db)):
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
-    return templates.TemplateResponse("uebungen_import.html", _uebung_import_context(request, user))
+    return render("uebungen_import.html", _uebung_import_context(request, user))
 
 
 @app.post("/uebungen/import", response_class=HTMLResponse)
@@ -1457,10 +1398,10 @@ async def uebungen_import_preview(request: Request, file: UploadFile = File(...)
     try:
         parsed = uebung_import.parse_file(db, file.filename or "", content)
     except uebung_import.UebungImportError as exc:
-        return templates.TemplateResponse(
+        return render(
             "uebungen_import.html", _uebung_import_context(request, user, error=str(exc)), status_code=400
         )
-    return templates.TemplateResponse(
+    return render(
         "uebungen_import.html", _uebung_import_context(request, user, parsed["rows"], columns=parsed["columns"])
     )
 
@@ -1478,7 +1419,7 @@ async def uebungen_import_save(request: Request, db: Session = Depends(get_db)):
         count = uebung_import.import_rows(db, rows)
     except uebung_import.UebungImportError as exc:
         db.rollback()
-        return templates.TemplateResponse(
+        return render(
             "uebungen_import.html", _uebung_import_context(request, user, rows, error=str(exc)), status_code=400
         )
     request.session["flash"] = f"{count} {'Übung' if count == 1 else 'Übungen'} importiert."
@@ -1491,7 +1432,7 @@ def uebung_new_form(request: Request, db: Session = Depends(get_db)):
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
-    return templates.TemplateResponse("uebung_form.html", _uebung_form_context(request, user))
+    return render("uebung_form.html", _uebung_form_context(request, user))
 
 
 @app.post("/uebungen/new")
@@ -1526,7 +1467,7 @@ def uebung_detail(uebung_id: int, request: Request, db: Session = Depends(get_db
     if not user:
         return RedirectResponse("/login", status_code=303)
     u = _uebung_or_404(db, uebung_id)
-    return templates.TemplateResponse(
+    return render(
         "uebung_detail.html",
         {
             "request": request,
@@ -1544,7 +1485,7 @@ def uebung_edit_form(uebung_id: int, request: Request, db: Session = Depends(get
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
-    return templates.TemplateResponse(
+    return render(
         "uebung_form.html", _uebung_form_context(request, user, _uebung_or_404(db, uebung_id))
     )
 
@@ -1649,7 +1590,7 @@ def atemschutz_page(request: Request, db: Session = Depends(get_db)):
         return RedirectResponse("/login", status_code=303)
     p = atemschutz.get_pass(db)
     check_list = atemschutz.checks(db, p)
-    return templates.TemplateResponse(
+    return render(
         "atemschutz.html",
         {
             "request": request,
@@ -1686,7 +1627,7 @@ def personalakte_page(request: Request, db: Session = Depends(get_db)):
     by = {b: [r for r in rows if r.bereich == b] for b in models.AKTE_BEREICHE}
     asr = (db.query(models.AtemschutzEintrag)
            .order_by(models.AtemschutzEintrag.datum.desc(), models.AtemschutzEintrag.id.desc()).all())
-    return templates.TemplateResponse(
+    return render(
         "personalakte.html",
         {
             "request": request,
@@ -1917,7 +1858,7 @@ def fahrzeuge_list(request: Request, db: Session = Depends(get_db)):
         return RedirectResponse("/login", status_code=303)
     fahrzeuge = crud.list_einsatzmittel(db)
     counts = crud.einsatzmittel_usage_counts(db)
-    return templates.TemplateResponse(
+    return render(
         "fahrzeuge_list.html",
         {"request": request, "user": user, "fahrzeuge": fahrzeuge, "counts": counts},
     )
@@ -1963,7 +1904,7 @@ def settings_page(request: Request, db: Session = Depends(get_db)):
     settings = crud.get_settings(db)
     users = db.query(models.User).order_by(models.User.username).all()
 
-    return templates.TemplateResponse(
+    return render(
         "settings.html",
         {
             "request": request,
@@ -2236,7 +2177,7 @@ def admin_page(request: Request, db: Session = Depends(get_db)):
     users_by_tenant = {}
     for u in users:
         users_by_tenant.setdefault(u.tenant_id, []).append(u)
-    return templates.TemplateResponse(
+    return render(
         "admin.html",
         {
             "request": request,
@@ -2247,6 +2188,7 @@ def admin_page(request: Request, db: Session = Depends(get_db)):
             "backups": backup.list_backups(),
             "smtp": emailer.get_config(),
             "tls_modes": emailer.TLS_MODES,
+            "secret_key_problem": security.SECRET_KEY_PROBLEM,
         },
     )
 

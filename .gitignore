@@ -7,3 +7,4 @@ __pycache__/
 docker-compose.override.yml
 # mkdocs build (Issue #50)
 site/
+.pytest_cache/

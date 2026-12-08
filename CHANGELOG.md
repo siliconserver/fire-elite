@@ -3,6 +3,20 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.33 (2026-12-08)
+- Anmelden: Nach fünf falschen Passwörtern in 15 Minuten ist der Benutzername 15 Minuten gesperrt, beim 2FA-Code genauso; danach geht es wieder beim Passwort los
+- Anmelden: Fehlversuche stehen mit Benutzername und Adresse im Log (z. B. für fail2ban), unbekannte Namen dauern gleich lang wie bekannte
+- SECRET_KEY: Fehlt er, ist er kürzer als 32 Zeichen oder noch der Platzhalter aus der Vorlage, nimmt Elite einen zufälligen Schlüssel bis zum nächsten Neustart und warnt im Log und beim Elite-Admin
+- Neue Einstellung COOKIE_SECURE=true: Sitzungs-Cookie nur über HTTPS; FORWARDED_ALLOW_IPS für die echte Besucher-IP hinter dem Reverse-Proxy
+- Schutz gegen fremde Formulare (CSRF): Speichern, Löschen und Anmelden klappen nur noch von Elite selbst aus, geprüft über die Kopfzeilen Sec-Fetch-Site bzw. Origin
+- Sicherheits-Kopfzeilen für alle Seiten (nosniff, kein Einbetten in fremde Seiten, Referrer nur an Elite selbst)
+- Abhängigkeiten aktualisiert: FastAPI 0.165, Starlette 1.10, SQLAlchemy 2.1, Uvicorn 0.56, Jinja2 3.1.6, python-multipart 0.0.34 und weitere; damit sind bekannte Sicherheitslücken geschlossen
+- Datenbanktreiber jetzt psycopg 3 statt psycopg2, die DATABASE_URL bleibt wie sie ist
+- Passwörter direkt mit bcrypt statt über das nicht mehr gepflegte passlib; vorhandene Passwörter gelten weiter
+- Dependabot schlägt Updates für Python-Pakete, Docker-Images und GitHub Actions automatisch als Pull Request vor
+- Datenbank-Migrationen mit Alembic: Elite spielt Änderungen beim Start und nach jedem Restore selbst ein, auch ein Backup aus 1.32 oder älter kommt wieder auf den neuesten Stand
+- Automatische Tests mit pytest gegen PostgreSQL (Anmeldung, Sperre, 2FA, CSRF, Mandanten-Trennung, Migrationen, Backup und Restore, Import); sie laufen bei jedem Pull Request zusammen mit einem Probe-Build des Docker-Images
+
 ## 1.32 (2026-12-07)
 - Übungen importieren (#42): Neuer Knopf „CSV/Excel importieren“ in der Übungsliste, liest .csv und .xlsx
 - Erkennt deutsche Spaltennamen (Thema, Beginn, Ende, Art, Ort, Bemerkungen), den eigenen CSV-Export und den Teilnehmer-Export aus Arigon Plus (Beginn Datum/Uhr, Ende Datum/Uhr, Status, Anmerkung, PA)

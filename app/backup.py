@@ -166,6 +166,13 @@ def _restore_sql_gz(gz_path: Path):
         shutil.copyfileobj(f_in, f_out)
 
     try:
+        # Den Migrationsstand bestimmt das Backup: Backups ab 1.33 bringen ihre
+        # eigene alembic_version mit, ältere keine. Ohne das DROP bliebe sonst
+        # der aktuelle Stand stehen, und fehlende Spalten kämen nicht nach.
+        cmd = ["psql", _database_url(), "-c", "DROP TABLE IF EXISTS alembic_version"]
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if result.returncode != 0:
+            raise RuntimeError(f"Restore fehlgeschlagen: {result.stderr}")
         cmd = ["psql", _database_url(), "-f", str(sql_path)]
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
         if result.returncode != 0:

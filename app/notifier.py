@@ -18,6 +18,8 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
+import security
+
 
 @dataclass
 class Notification:
@@ -149,7 +151,7 @@ class TelegramChannel:
         return TelegramChannel._bot_username
 
     def link_code(self, user) -> str:
-        secret = os.environ.get("SECRET_KEY", "change-me-please").encode()
+        secret = security.SECRET_KEY.encode()
         digest = hmac.new(secret, f"telegram:{user.id}".encode(), hashlib.sha256).hexdigest()
         return f"u{user.id}-{digest[:16]}"
 

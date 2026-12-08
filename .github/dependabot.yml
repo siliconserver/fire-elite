@@ -1,0 +1,32 @@
+# Dependabot schlägt Updates als Pull Request vor (1.33). Die Tests laufen
+# bei jedem PR mit, siehe .github/workflows/tests.yml.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      python:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Abhängigkeiten"
+  - package-ecosystem: pip
+    directory: /docs
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "Doku-Abhängigkeiten"
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "Docker"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "GitHub Actions"
