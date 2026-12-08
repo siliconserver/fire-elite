@@ -54,4 +54,4 @@ verschoben, zieht der Bildordner mit um.
 - **Als CSV exportieren**: alle Einsätze im Format des [CSV-Imports](csv-import.md), z.B. als
   eigene Sicherung oder für eine Tabellenkalkulation. Ist ein Filter gesetzt, heißt der Knopf
   **Auswahl exportieren** und nimmt nur die gefilterten Einsätze.
-- **Als PDF exportieren**: die Liste oder ein einzelner Einsatz über den Druckdialog.
+- **Als PDF herunterladen**: die Liste oder ein einzelner Einsatz als fertige PDF.

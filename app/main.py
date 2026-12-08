@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from datetime import date, datetime
 from email.utils import parseaddr
+from urllib.parse import quote
 
 import pyotp
 import qrcode
@@ -18,11 +19,13 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session, joinedload
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
 import atemschutz
 import emailer
 import jahresrueckblick
+import pdf_export
 import personalakte
 import rechtliches
 import auth
@@ -175,6 +178,7 @@ MESSAGES = {
     "nachweis_deleted": "Nachweis wurde entfernt.",
     "bundesland_ok": "Bundesland wurde gespeichert.",
     "eintrag_saved": "Eintrag wurde gespeichert.",
+    "eintrag_updated": "Eintrag wurde geändert.",
     "eintrag_deleted": "Eintrag wurde gelöscht.",
     "eintrag_invalid": "Eintrag nicht gespeichert: Art und Datum fehlen, oder bei G26 das Ablaufdatum.",
 }
@@ -1294,6 +1298,33 @@ def jahresrueckblick_page(request: Request, jahr: int = None, db: Session = Depe
     )
 
 
+@app.post("/pdf")
+async def pdf_download(request: Request, db: Session = Depends(get_db)):
+    """Seite als PDF (1.35): static/pdf-export.js schickt die Seite samt
+    Diagrammen und Bildern, WeasyPrint macht daraus eine PDF zum Herunterladen."""
+    user = current_user(request, db)
+    if not user:
+        raise HTTPException(401)
+    body = await request.body()
+    if len(body) > pdf_export.MAX_HTML_BYTES:
+        raise HTTPException(413, "Seite zu groß für die PDF")
+    try:
+        data = json.loads(body)
+        html, title = str(data["html"]), str(data.get("title") or "Fire Elite")
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(400, "Ungültige Anfrage")
+    try:
+        pdf = await run_in_threadpool(pdf_export.render, html)
+    except Exception as exc:
+        logger.exception("PDF-Export fehlgeschlagen")
+        raise HTTPException(500, f"PDF konnte nicht erstellt werden: {exc}")
+    name = pdf_export.file_name(title)
+    return Response(pdf, media_type="application/pdf", headers={
+        "Content-Disposition": f"attachment; filename=\"fire-elite.pdf\"; filename*=UTF-8''{quote(name)}",
+        "Cache-Control": "no-store",
+    })
+
+
 @app.get("/jahresrueckblick/{jahr}.pdf")
 def jahresrueckblick_pdf(jahr: int, request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
@@ -1630,6 +1661,7 @@ def atemschutz_page(request: Request, db: Session = Depends(get_db)):
             "checks": check_list,
             "overall": atemschutz.overall(check_list),
             "eintraege": atemschutz.eintraege(db),
+            "agt_zeit": atemschutz.zeit_statistik(db),
             "arten": models.EINTRAG_ARTEN,
             "agt_options": list(models.AgtGeraet),
             "tenant": db.get(models.Tenant, user.tenant_id),
@@ -1671,6 +1703,7 @@ def personalakte_page(request: Request, db: Session = Depends(get_db)):
             "fs_status": {r.id: personalakte.fuehrerschein_status(r) for r in by["fuehrerschein"]},
             "atemschutz_eintraege": asr,
             "bereiche": models.AKTE_BEREICHE,
+            "laufbahn_bereiche": models.LAUFBAHN_BEREICHE,
             "arten": models.EINTRAG_ARTEN,
             "agt_options": list(models.AgtGeraet),
             "lehrgaenge": personalakte.LEHRGAENGE,
@@ -1849,6 +1882,39 @@ def personalakte_nachweis_delete(art: str, eintrag_id: int, request: Request, db
     return _akte_redirect("nachweis_deleted", _nachweis_anchor(e))
 
 
+@app.post("/personalakte/eintraege/{eintrag_id}/edit")
+def personalakte_eintrag_edit(
+    eintrag_id: int,
+    request: Request,
+    bereich: str = Form(""),
+    titel: str = Form(""),
+    datum: str = Form(""),
+    bis: str = Form(""),
+    ort: str = Form(""),
+    bemerkung: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    """Eintrag der Akte nachträglich korrigieren (1.35). Die Art lässt sich nur
+    innerhalb der Laufbahn wechseln, der Nachweis bleibt, wie er ist."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    e = _akte_eintrag(db, eintrag_id)
+    if e.bereich in models.LAUFBAHN_BEREICHE and bereich in models.LAUFBAHN_BEREICHE:
+        e.bereich = bereich
+    anchor = "laufbahn" if e.bereich in models.LAUFBAHN_BEREICHE else e.bereich
+    if not titel.strip():
+        return _akte_redirect("akte_eintrag_invalid", anchor)
+    e.titel = titel.strip()[:255]
+    e.datum = _parse_date(datum)
+    e.bis = _parse_date(bis) if e.bereich in ("fuehrerschein", "bestellung") else None
+    e.ort = ort.strip()[:255] or None
+    e.bemerkung = bemerkung.strip() or None
+    db.commit()
+    return _akte_redirect("eintrag_updated", anchor)
+
+
 @app.post("/personalakte/eintraege/{eintrag_id}/delete")
 def personalakte_eintrag_delete(eintrag_id: int, request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
@@ -1861,6 +1927,22 @@ def personalakte_eintrag_delete(eintrag_id: int, request: Request, db: Session =
     db.delete(e)
     db.commit()
     return _akte_redirect("eintrag_deleted", anchor)
+
+
+def _apply_atemschutz_form(e, art, datum, gueltig_bis, ort, geraet, dauer_min, bemerkung) -> bool:
+    """Formularwerte in einen Atemschutz-Eintrag übernehmen; False bei ungültigen Werten."""
+    d = _parse_date(datum)
+    bis = _parse_date(gueltig_bis)
+    if art not in models.EINTRAG_ARTEN or not d or (art == "g26" and not bis):
+        return False
+    e.art = art
+    e.datum = d
+    e.gueltig_bis = bis if art == "g26" else None
+    e.ort = ort.strip()[:255] or None
+    e.geraet = models.AgtGeraet(geraet) if geraet in {g.value for g in models.AgtGeraet} else None
+    e.dauer_min = _parse_minutes(dauer_min)
+    e.bemerkung = bemerkung.strip() or None
+    return True
 
 
 @app.post("/personalakte/atemschutz/new")
@@ -1880,19 +1962,9 @@ def personalakte_atemschutz_new(
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
-    d = _parse_date(datum)
-    bis = _parse_date(gueltig_bis)
-    if art not in models.EINTRAG_ARTEN or not d or (art == "g26" and not bis):
+    e = models.AtemschutzEintrag()
+    if not _apply_atemschutz_form(e, art, datum, gueltig_bis, ort, geraet, dauer_min, bemerkung):
         return _akte_redirect("eintrag_invalid", "atemschutz")
-    e = models.AtemschutzEintrag(
-        art=art,
-        datum=d,
-        gueltig_bis=bis if art == "g26" else None,
-        ort=ort.strip() or None,
-        geraet=models.AgtGeraet(geraet) if geraet in {g.value for g in models.AgtGeraet} else None,
-        dauer_min=_parse_minutes(dauer_min),
-        bemerkung=bemerkung.strip() or None,
-    )
     db.add(e)
     db.commit()
     msg = "eintrag_saved"
@@ -1902,6 +1974,34 @@ def personalakte_atemschutz_new(
         else:
             msg = "nachweis_typ"
     return _akte_redirect(msg, "atemschutz")
+
+
+@app.post("/personalakte/atemschutz/{eintrag_id}/edit")
+def personalakte_atemschutz_edit(
+    eintrag_id: int,
+    request: Request,
+    art: str = Form(...),
+    datum: str = Form(""),
+    gueltig_bis: str = Form(""),
+    ort: str = Form(""),
+    geraet: str = Form(""),
+    dauer_min: str = Form(""),
+    bemerkung: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    """Atemschutz-Nachweis nachträglich korrigieren (1.35)."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    e = db.query(models.AtemschutzEintrag).filter(models.AtemschutzEintrag.id == eintrag_id).first()
+    if not e:
+        raise HTTPException(404, "Nicht gefunden")
+    if not _apply_atemschutz_form(e, art, datum, gueltig_bis, ort, geraet, dauer_min, bemerkung):
+        db.rollback()
+        return _akte_redirect("eintrag_invalid", "atemschutz")
+    db.commit()
+    return _akte_redirect("eintrag_updated", "atemschutz")
 
 
 @app.post("/personalakte/atemschutz/{eintrag_id}/delete")

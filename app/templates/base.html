@@ -116,25 +116,7 @@ document.addEventListener("click", function (e) {
   });
 });
 </script>
-<script>
-// „Als PDF exportieren“: Druckdialog mit Druck-Layout öffnen. Der Seitentitel
-// wird dabei zum vorgeschlagenen Dateinamen der PDF.
-function exportPdf(btn) {
-  var oldTitle = document.title;
-  if (btn && btn.dataset.pdfTitle) document.title = btn.dataset.pdfTitle;
-  var opened = [];
-  document.querySelectorAll("details:not([open])").forEach(function (d) {
-    d.open = true;
-    opened.push(d);
-  });
-  window.addEventListener("afterprint", function restore() {
-    document.title = oldTitle;
-    opened.forEach(function (d) { d.open = false; });
-    window.removeEventListener("afterprint", restore);
-  });
-  window.print();
-}
-</script>
+<script src="/static/pdf-export.js?v={{ APP_VERSION }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

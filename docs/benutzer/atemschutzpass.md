@@ -19,4 +19,14 @@ Realeinsätze kommen automatisch aus deinen Einsätzen (angeschnauft), Einsatzü
 [Personalakte](personalakte.md#atemschutz-nachweise) ein; der Pass verlinkt dorthin.
 
 Drei Monate vor Ablauf und am Tag des Ablaufs erinnert Elite über die Kanäle aus deinem
-[Profil](profil.md#benachrichtigungen). Der Pass lässt sich als PDF exportieren.
+[Profil](profil.md#benachrichtigungen). Der Pass lässt sich als PDF herunterladen.
+
+## Zeit unter Atemschutz
+
+Unter der Ampel steht die Gesamtzeit unter Atemschutz und dieselbe Zeit getrennt nach
+PA (Pressluftatmer), Filter und CSA (Chemikalienschutzanzug), jeweils mit der Anzahl.
+Gezählt wird über alle Jahre. Nach Zeitraum auswerten lässt sich das unter
+[Statistiken](statistiken.md#zeit-unter-atemschutz).
+
+Ein Admin sieht in der Liste bei jedem Eintrag **Bearbeiten**: Nachweise öffnen sich zum
+Ändern in der Personalakte, Realeinsätze und Übungen im Einsatz bzw. in der Übung.

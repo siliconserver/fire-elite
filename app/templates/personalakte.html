@@ -25,12 +25,53 @@
 
 {% macro delete_cell(e, label) %}
   {% if admin %}
-  <td class="no-print">
+  <td class="no-print row-actions">
+    <button type="button" class="link-btn link-neutral" data-edit="edit-ak-{{ e.id }}">Bearbeiten</button>
     <form method="post" action="/personalakte/eintraege/{{ e.id }}/delete"
           onsubmit="return confirm({{ ('„' ~ label ~ '“ löschen?') | tojson | forceescape }});">
       <button type="submit" class="link-btn">Löschen</button>
     </form>
   </td>
+  {% endif %}
+{% endmacro %}
+
+{# Bearbeiten-Zeile unter einem Eintrag der Akte (1.35) #}
+{% macro edit_row(e, colspan, titel_label, list_id, bis_label=None, ort_label="Ort") %}
+  {% if admin %}
+  <tr class="edit-row no-print" id="edit-ak-{{ e.id }}" hidden>
+    <td colspan="{{ colspan }}">
+      <form method="post" action="/personalakte/eintraege/{{ e.id }}/edit" class="form-grid">
+        {% if e.bereich in laufbahn_bereiche %}
+        <label>Art
+          <select name="bereich">
+            {% for b in laufbahn_bereiche %}<option value="{{ b }}" {{ "selected" if b == e.bereich }}>{{ bereiche[b] }}</option>{% endfor %}
+          </select>
+        </label>
+        {% endif %}
+        <label>{{ titel_label }}
+          <input type="text" name="titel" value="{{ e.titel }}" list="{{ list_id }}" required>
+        </label>
+        <label>Datum
+          <input type="date" name="datum" value="{{ e.datum.isoformat() if e.datum }}">
+        </label>
+        {% if bis_label %}
+        <label>{{ bis_label }}
+          <input type="date" name="bis" value="{{ e.bis.isoformat() if e.bis }}">
+        </label>
+        {% endif %}
+        <label>{{ ort_label }}
+          <input type="text" name="ort" value="{{ e.ort or '' }}">
+        </label>
+        <label class="full">Bemerkung
+          <input type="text" name="bemerkung" value="{{ e.bemerkung or '' }}">
+        </label>
+        <div class="full actions">
+          <button type="submit" class="btn">Änderung speichern</button>
+          <button type="button" class="btn-secondary" data-edit="edit-ak-{{ e.id }}">Abbrechen</button>
+        </div>
+      </form>
+    </td>
+  </tr>
   {% endif %}
 {% endmacro %}
 
@@ -132,6 +173,7 @@
         <td>{{ nachweis_cell(e) }}</td>
         {{ delete_cell(e, e.titel) }}
       </tr>
+      {{ edit_row(e, 6, "Lehrgang", "dl-lehrgaenge") }}
     {% else %}
       <tr><td colspan="6" class="muted">Noch keine Lehrgänge.</td></tr>
     {% endfor %}
@@ -186,6 +228,7 @@
         <td>{{ nachweis_cell(e) }}</td>
         {{ delete_cell(e, "Klasse " ~ e.titel) }}
       </tr>
+      {{ edit_row(e, 6, "Klasse", "dl-fuehrerscheine", "Gültig bis (leer = unbefristet)") }}
     {% else %}
       <tr><td colspan="6" class="muted">Noch keine Führerscheine.</td></tr>
     {% endfor %}
@@ -238,7 +281,8 @@
         <td>{{ e.bemerkung or "" }}</td>
         <td>{{ nachweis_cell(e, "atemschutz") }}</td>
         {% if admin %}
-        <td class="no-print">
+        <td class="no-print row-actions">
+          <button type="button" class="link-btn link-neutral" data-edit="edit-as-{{ e.id }}">Bearbeiten</button>
           <form method="post" action="/personalakte/atemschutz/{{ e.id }}/delete"
                 onsubmit="return confirm('Eintrag vom {{ fmt(e.datum) }} löschen?');">
             <button type="submit" class="link-btn">Löschen</button>
@@ -246,6 +290,44 @@
         </td>
         {% endif %}
       </tr>
+      {% if admin %}
+      <tr class="edit-row no-print" id="edit-as-{{ e.id }}" hidden>
+        <td colspan="8">
+          <form method="post" action="/personalakte/atemschutz/{{ e.id }}/edit" class="form-grid">
+            <label>Art
+              <select name="art" required>
+                {% for key, label in arten.items() %}<option value="{{ key }}" {{ "selected" if key == e.art }}>{{ label }}</option>{% endfor %}
+              </select>
+            </label>
+            <label>Datum
+              <input type="date" name="datum" required value="{{ e.datum.isoformat() }}">
+            </label>
+            <label>Gültig bis (nur G26)
+              <input type="date" name="gueltig_bis" value="{{ e.gueltig_bis.isoformat() if e.gueltig_bis }}">
+            </label>
+            <label>Ort
+              <input type="text" name="ort" value="{{ e.ort or '' }}">
+            </label>
+            <label>Gerät
+              <select name="geraet">
+                <option value="">—</option>
+                {% for g in agt_options %}<option value="{{ g.value }}" {{ "selected" if e.geraet == g }}>{{ g.value }}</option>{% endfor %}
+              </select>
+            </label>
+            <label>Dauer (Minuten)
+              <input type="number" name="dauer_min" min="1" max="1439" inputmode="numeric" value="{{ e.dauer_min or '' }}">
+            </label>
+            <label class="full">Bemerkung
+              <input type="text" name="bemerkung" value="{{ e.bemerkung or '' }}">
+            </label>
+            <div class="full actions">
+              <button type="submit" class="btn">Änderung speichern</button>
+              <button type="button" class="btn-secondary" data-edit="edit-as-{{ e.id }}">Abbrechen</button>
+            </div>
+          </form>
+        </td>
+      </tr>
+      {% endif %}
     {% else %}
       <tr><td colspan="8" class="muted">Noch keine Nachweise.</td></tr>
     {% endfor %}
@@ -310,6 +392,7 @@
         <td>{{ nachweis_cell(e) }}</td>
         {{ delete_cell(e, e.titel) }}
       </tr>
+      {{ edit_row(e, 7, "Bezeichnung", {"befoerderung": "dl-dienstgrade", "bestellung": "dl-funktionen", "auszeichnung": "dl-auszeichnungen"}.get(e.bereich, "dl-verpflichtung"), "Bis (nur Bestellung, leer = laufend)", "Ort / verliehen von") }}
     {% else %}
       <tr><td colspan="7" class="muted">Noch keine Einträge.</td></tr>
     {% endfor %}
@@ -407,6 +490,24 @@
     document.getElementById("lb-bis-label").style.display = c.bis ? "" : "none";
   }
   sel.addEventListener("change", lb); lb();
+
+  // Bearbeiten: Formularzeile unter dem Eintrag auf- und zuklappen (1.35)
+  function toggleEdit(id, open) {
+    var row = document.getElementById(id);
+    if (!row) return;
+    row.hidden = open === undefined ? !row.hidden : !open;
+    if (!row.hidden) { var f = row.querySelector("input, select"); if (f) f.focus(); }
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-edit]");
+    if (b) toggleEdit(b.getAttribute("data-edit"));
+  });
+  // Aus dem Atemschutzpass: /personalakte?edit=edit-as-12#atemschutz
+  var want = new URLSearchParams(location.search).get("edit");
+  if (want && /^edit-(as|ak)-\d+$/.test(want)) {
+    toggleEdit(want, true);
+    var r = document.getElementById(want); if (r) r.scrollIntoView({ block: "center" });
+  }
 
   // Nach dem Speichern den passenden Bereich aufgeklappt lassen
   if (location.hash) {

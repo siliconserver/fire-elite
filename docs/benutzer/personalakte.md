@@ -27,6 +27,14 @@ G26, UVV, Belastungsübung, Einsatzübung, Fortbildung und Sonstiges, jeweils mi
 gültig bis, Ort, Gerät, Dauer, Bemerkung und optional der Bescheinigung als Foto oder PDF.
 Diese Einträge zeigt der Atemschutzpass an, mit Link auf die Bescheinigung.
 
+## Einträge bearbeiten
+
+Jeder Eintrag (Lehrgänge, Führerscheine, Atemschutz-Nachweise, Laufbahn) hat neben
+**Löschen** ein **Bearbeiten**. Es klappt unter dem Eintrag ein Formular mit den
+gespeicherten Werten auf, so lassen sich Tippfehler korrigieren. Bei der Laufbahn kann
+man dabei auch die Art wechseln, etwa von Beförderung zu Bestellung. Die Datei des
+Nachweises ändert man wie unten beschrieben.
+
 ## Nachweise nachträglich hochladen
 
 Bei jedem Eintrag mit Nachweis-Spalte (Lehrgänge, Führerscheine, Atemschutz, Laufbahn)
