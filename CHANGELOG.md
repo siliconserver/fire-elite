@@ -3,6 +3,19 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.35 (2026-12-08)
+- Statistiken: Neuer Abschnitt „Zeit unter Atemschutz“ mit der Gesamtzeit im gewählten Zeitraum, Anzahl, Durchschnitt und dem längsten Einsatz unter Atemschutz
+- Filter nach Gerät: Alle, PA (Pressluftatmer), Filter und CSA (Chemikalienschutzanzug), jeweils mit der Zeit des Geräts; der Filter bleibt beim Wechsel von Zeitraum und Auswertung erhalten
+- Grundlage sind dieselben Einträge wie im Atemschutzpass: Einsätze und Übungen mit Funktion AGT und „angeschnauft“ sowie Belastungsübungen, Fortbildungen usw. aus der Personalakte
+- Diagramm „Minuten je Jahr“ nach Gerät und Aufteilung nach Herkunft (Realeinsatz, Einsatzübung, Belastungsübung …); Einträge ohne Minuten werden als Hinweis gezählt
+- Atemschutzpass: Neuer Bereich „Zeit unter Atemschutz“ mit der Gesamtzeit und der Zeit unter PA, Filter und CSA über alle Jahre
+- Personalakte: Atemschutz-Nachweise lassen sich mit „Bearbeiten“ nachträglich ändern (Art, Datum, gültig bis, Ort, Gerät, Dauer, Bemerkung), damit Tippfehler nicht stehen bleiben
+- Personalakte: Lehrgänge, Führerscheine und Laufbahn-Einträge haben ebenfalls „Bearbeiten“; bei der Laufbahn lässt sich auch die Art wechseln
+- Atemschutzpass: „Bearbeiten“ bei jedem Eintrag führt zum Nachweis in der Personalakte bzw. zum Einsatz oder zur Übung
+- PDF: „Als PDF herunterladen“ erzeugt die PDF jetzt auf dem Server (WeasyPrint) und lädt sie direkt herunter, statt den Druckdialog zu öffnen; auf allen Seiten mit PDF-Knopf
+- PDF: Diagramme, Karte und Bilder kommen mit, das Layout bleibt hell mit Seitenzahlen, zugeklappte Bereiche bleiben zu; große Fotos werden für die PDF verkleinert
+- PDF: Beim Erzeugen lädt der Server nur eigene Stildateien nach, nichts aus dem Netz; klappt die PDF nicht, öffnet sich wie bisher der Druckdialog
+
 ## 1.34 (2026-12-08)
 - Personalakte: Atemschutz-Nachweise (G26, UVV, Belastungsübung …) bekommen wie Lehrgänge eine Datei, z. B. die G26-Bescheinigung als Foto oder PDF; der Atemschutzpass verlinkt sie
 - Personalakte: Nachweise lassen sich bei jedem Eintrag nachträglich hochladen, ersetzen und entfernen („+ hochladen“ bzw. „ändern“)

@@ -3,7 +3,8 @@
 {% block content %}
 {% from "_pdf_button.html" import pdf_button %}
 {% set range_action = "/statistiken" %}
-{% set range_extra = {"quelle": quelle} %}
+{% set range_extra = {"quelle": quelle, "geraet": geraet} %}
+{% set range_qs = "preset=" ~ preset ~ ("&from=" ~ from_date if from_date else "") ~ ("&to=" ~ to_date if to_date else "") %}
 <h1>Statistiken
   <a href="/jahresrueckblick" class="btn-secondary no-print" style="margin-left:auto; font-size:0.9rem;">Jahresrückblick</a>
   {{ pdf_button("Fire Elite Statistiken – " ~ quellen[quelle] ~ " – " ~ range_label) }}</h1>
@@ -38,10 +39,62 @@
 </div>
 {% endif %}
 
+<!-- Gesamtzeit unter Atemschutz, filterbar nach Gerät (1.35) -->
+<h2 class="stats-section" id="atemschutz">Zeit unter Atemschutz</h2>
+<div class="quelle-switch geraet-switch no-print" role="tablist">
+  <span class="muted">Gerät</span>
+  <a href="/statistiken?quelle={{ quelle }}&{{ range_qs }}#atemschutz" class="{{ 'active' if not geraet }}">Alle</a>
+  {% for g in agt.by_geraet %}
+  <a href="/statistiken?quelle={{ quelle }}&{{ range_qs }}&geraet={{ g.key }}#atemschutz" title="{{ g.name }}"
+     class="{{ 'active' if geraet == g.key }}">{{ g.label }} <span class="geraet-zeit">{{ g.dauer }}</span></a>
+  {% endfor %}
+</div>
+<p class="print-only">Gerät: {{ agt_namen[geraet] if geraet else "alle" }}</p>
+{% if not agt.count %}
+<div class="chart-empty">Keine Zeit unter Atemschutz{% if geraet %} mit {{ agt_namen[geraet] }}{% endif %} im Zeitraum.</div>
+{% else %}
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-value">{{ agt.dauer }}</div>
+    <div class="stat-label">Gesamtzeit{% if geraet %} {{ agt_namen[geraet] }}{% endif %} ({{ agt.stunden|string|replace(".", ",") }} h)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ agt.count }}</div>
+    <div class="stat-label">Einsätze und Übungen mit Zeit</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ agt.avg }}</div>
+    <div class="stat-label">Ø je Einsatz oder Übung</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ agt.longest.dauer }}</div>
+    <div class="stat-label">am längsten (<a href="{{ agt.longest.url }}">{{ agt.longest.title }}</a>)</div>
+  </div>
+</div>
+<div class="chart-grid">
+  <div class="chart-card">
+    <h2>Minuten je Jahr</h2>
+    <div class="chart-wrap"><canvas id="chart-agt-year"></canvas></div>
+  </div>
+  <div class="panel">
+    <h2>Woher die Zeit kommt</h2>
+    <table class="mini-table">
+      {% for a in agt.by_art %}
+      <tr><td>{{ a.label }} ({{ a.count }})</td><td>{{ a.dauer }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="muted">Einsätze und Übungen mit Funktion AGT und „angeschnauft“ sowie die Atemschutz-Einträge der Personalakte, wie im <a href="/atemschutz">Atemschutzpass</a>.</p>
+  </div>
+</div>
+{% endif %}
+{% if agt.ohne_minuten %}
+<p class="muted">{{ agt.ohne_minuten }} {{ "Eintrag" if agt.ohne_minuten == 1 else "Einträge" }} unter Atemschutz im Zeitraum {{ "hat" if agt.ohne_minuten == 1 else "haben" }} keine Minuten und {{ "zählt" if agt.ohne_minuten == 1 else "zählen" }} deshalb nicht mit.</p>
+{% endif %}
+
 <div class="quelle-switch no-print" role="tablist">
   <span class="muted">Auswertung für</span>
   {% for key, label in quellen.items() %}
-  <a href="/statistiken?quelle={{ key }}&preset={{ preset }}{% if from_date %}&from={{ from_date }}{% endif %}{% if to_date %}&to={{ to_date }}{% endif %}"
+  <a href="/statistiken?quelle={{ key }}&{{ range_qs }}{% if geraet %}&geraet={{ geraet }}{% endif %}"
      class="{{ 'active' if quelle == key }}">{{ label }}</a>
   {% endfor %}
 </div>
@@ -221,13 +274,14 @@
 {% endblock %}
 
 {% block scripts %}
-{% if stats.count or dienst.per_month %}
+{% if stats.count or dienst.per_month or agt.count %}
 <script src="/static/vendor/chart.umd.min.js"></script>
 <script src="/static/charts.js"></script>
 <script>
 var charts = {{ charts_json | safe }};
 stackedBarChart("chart-dienst", charts.dienst_per_month, [
   { key: "einsaetze", label: "Einsätze" }, { key: "uebungen", label: "Übungen" }], { unit: "h" });
+stackedBarChart("chart-agt-year", charts.agt_by_year, charts.agt_serien, { unit: "min" });
 barChart("chart-weekday", charts.by_weekday);
 barChart("chart-month", charts.by_month);
 barChart("chart-year", charts.by_year);

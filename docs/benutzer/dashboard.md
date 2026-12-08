@@ -16,6 +16,8 @@ Von/Bis-Zeitraum. Alle Zahlen und Diagramme folgen der Auswahl.
 
 ## Als PDF
 
-**Als PDF exportieren** öffnet den Druckdialog mit einem eigenen Druck-Layout. Dort
-„Als PDF speichern“ wählen. Das funktioniert genauso auf den Seiten Statistiken, Karte,
-Einsätze und beim einzelnen Einsatz.
+**Als PDF herunterladen** erzeugt die Seite als PDF auf dem Server und lädt sie direkt
+herunter, mit Diagrammen, Karte und Bildern im hellen Druck-Layout und Seitenzahlen. Das
+funktioniert genauso auf den Seiten Statistiken, Karte, Einsätze, Übungen, Personalakte,
+Atemschutzpass und beim einzelnen Einsatz oder der einzelnen Übung. Zugeklappte Bereiche
+bleiben in der PDF zu. Klappt es einmal nicht, öffnet Elite ersatzweise den Druckdialog.

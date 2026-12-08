@@ -696,3 +696,14 @@ details.nachweis-edit[open] { display: block; margin: 0.4rem 0 0; }
 .design-sample-signal .ds-title { font-size: 15px; }
 .design-sample-signal .ds-bar { background: repeating-linear-gradient(-45deg, #ffd400 0 5px, #111 5px 10px); height: 5px; }
 .design-sample-signal .ds-btn { width: 48px; height: 12px; border-radius: 4px; }
+
+/* Zeit unter Atemschutz, Filter nach Gerät (1.35) */
+.geraet-switch { margin: 0.6rem 0 1rem; }
+.geraet-switch .geraet-zeit { margin-left: 0.3rem; font-size: 0.85em; opacity: 0.7; }
+.geraet-switch a.active .geraet-zeit { opacity: 0.9; }
+
+/* Einträge der Personalakte bearbeiten (1.35) */
+td.row-actions { white-space: nowrap; }
+td.row-actions form { display: inline; margin-left: 0.6rem; }
+tr.edit-row > td { background: var(--bg); padding: 0.8rem; }
+tr.edit-row .actions { display: flex; gap: 0.5rem; }

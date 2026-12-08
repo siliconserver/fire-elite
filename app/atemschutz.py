@@ -253,3 +253,95 @@ def due_reminders(db, now=None):
     p.erinnerungen = json.dumps(sent)
     db.commit()
     return due
+
+
+# ------------------------------------------------- Zeit unter Atemschutz (1.35)
+
+GERAETE = [(g.value, g.value) for g in models.AgtGeraet] + [("ohne", "ohne Angabe")]
+GERAET_NAMEN = {"PA": "Pressluftatmer", "Filter": "Filtergerät", "CSA": "Chemikalienschutzanzug",
+                "ohne": "Gerät nicht angegeben"}
+# Diese Einträge bedeuten, dass man unter Atemschutz war; fehlen dort Minuten,
+# weist die Statistik darauf hin.
+TRAGE_ARTEN = ("realeinsatz", "einsatzuebung", "belastungsuebung")
+
+
+def _hm(minutes: int) -> str:
+    h, m = divmod(int(minutes), 60)
+    return f"{h} h {m:02d} min" if h else f"{m} min"
+
+
+def _eintrag_url(r) -> str:
+    if r.get("einsatz_id"):
+        return f"/einsaetze/{r['einsatz_id']}"
+    if r.get("uebung_id"):
+        return f"/uebungen/{r['uebung_id']}"
+    return "/atemschutz"
+
+
+def zeit_statistik(db, start=None, end=None, geraet: str = "") -> dict:
+    """Gesamtzeit unter Atemschutz im Zeitraum, wahlweise nur für ein Gerät
+    (PA, Filter, CSA oder „ohne“ = ohne Angabe). Grundlage sind dieselben
+    Einträge wie im Atemschutzpass: Einsätze und Übungen mit Funktion AGT und
+    angeschnauft sowie die Einträge aus der Personalakte (Belastungsübung,
+    Fortbildung …). start/end wie crud.resolve_range, end ausschließlich."""
+    first = start.astimezone(BERLIN).date() if start else None
+    last = end.astimezone(BERLIN).date() if end else None
+    rows = [r for r in eintraege(db)
+            if (first is None or r["datum"] >= first) and (last is None or r["datum"] < last)]
+    for r in rows:
+        r["geraet_key"] = r["geraet"] or "ohne"
+
+    mit_zeit = [r for r in rows if r["dauer_min"]]
+    # Karten je Gerät, immer ungefiltert, damit man sieht, was es gibt
+    by_geraet = []
+    for key, label in GERAETE:
+        rs = [r for r in mit_zeit if r["geraet_key"] == key]
+        if key == "ohne" and not rs:
+            continue
+        by_geraet.append({"key": key, "label": label, "name": GERAET_NAMEN[key],
+                          "minuten": sum(r["dauer_min"] for r in rs), "count": len(rs),
+                          "dauer": _hm(sum(r["dauer_min"] for r in rs))})
+
+    if geraet:
+        rows = [r for r in rows if r["geraet_key"] == geraet]
+        mit_zeit = [r for r in mit_zeit if r["geraet_key"] == geraet]
+
+    total = sum(r["dauer_min"] for r in mit_zeit)
+    arten = {}
+    for r in mit_zeit:
+        a = arten.setdefault(r["art_label"], {"label": r["art_label"], "minuten": 0, "count": 0})
+        a["minuten"] += r["dauer_min"]
+        a["count"] += 1
+    by_art = sorted(arten.values(), key=lambda a: -a["minuten"])
+    for a in by_art:
+        a["dauer"] = _hm(a["minuten"])
+
+    # Minuten je Jahr, gestapelt nach Gerät
+    jahre = {}
+    for r in mit_zeit:
+        j = jahre.setdefault(r["datum"].year, {k: 0 for k, _ in GERAETE})
+        j[r["geraet_key"]] += r["dauer_min"]
+    by_year = []
+    if jahre:
+        for y in range(min(jahre), max(jahre) + 1):
+            by_year.append({"label": str(y), **jahre.get(y, {k: 0 for k, _ in GERAETE})})
+    serien = [{"key": k, "label": label} for k, label in GERAETE
+              if any(y[k] for y in by_year)]
+
+    longest = max(mit_zeit, key=lambda r: r["dauer_min"], default=None)
+    return {
+        "geraet": geraet,
+        "minuten": total,
+        "dauer": _hm(total),
+        "stunden": round(total / 60, 1),
+        "count": len(mit_zeit),
+        "avg": _hm(round(total / len(mit_zeit))) if mit_zeit else None,
+        "longest": {"dauer": _hm(longest["dauer_min"]), "url": _eintrag_url(longest),
+                    "title": f"{longest['art_label']} am {fmt(longest['datum'])}"} if longest else None,
+        "ohne_minuten": sum(1 for r in rows if not r["dauer_min"] and r["art"] in TRAGE_ARTEN),
+        "by_geraet": by_geraet,
+        "by_art": by_art,
+        "by_year": by_year,
+        "serien": serien,
+    }
+

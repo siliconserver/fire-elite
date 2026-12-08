@@ -8,7 +8,7 @@ Arten: Übungsdienst, Atemschutzübung, Einsatzübung, Sonderdienst, Sonstiges.
 - Fotos lädst du wie beim Einsatz direkt an der Übung hoch.
 - Eine Übung mit Funktion **AGT** und **angeschnauft** zählt im
   [Atemschutzpass](atemschutzpass.md) automatisch als Einsatzübung.
-- Die Liste lässt sich als CSV und als PDF exportieren.
+- Die Liste lässt sich als CSV exportieren und als PDF herunterladen.
 - Über der Liste suchst du nach Thema, Ort und Bemerkung und filterst nach Jahr, Art,
   Funktion und „nur unter Atemschutz“. Der CSV-Export nimmt dann nur die gefilterten Übungen.
 - In den [Statistiken](statistiken.md) schaltest du zwischen Einsätzen, Übungen und beidem um.

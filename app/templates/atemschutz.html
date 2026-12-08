@@ -43,6 +43,27 @@
   </div>
 </section>
 
+<!-- ============ ZEIT UNTER ATEMSCHUTZ (1.35) ============ -->
+<section id="zeit" class="panel full-panel">
+  <h2>Zeit unter Atemschutz
+    <a class="btn btn-secondary btn-sm no-print" href="/statistiken#atemschutz">Statistik</a></h2>
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ agt_zeit.dauer }}</div>
+      <div class="stat-label">gesamt ({{ agt_zeit.count }}×)</div>
+    </div>
+    {% for g in agt_zeit.by_geraet %}
+    <div class="stat-card">
+      <div class="stat-value">{{ g.dauer }}</div>
+      <div class="stat-label">{{ g.label }}{% if g.key != "ohne" %} · {{ g.name }}{% endif %} ({{ g.count }}×)</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if agt_zeit.ohne_minuten %}
+  <p class="muted small">{{ agt_zeit.ohne_minuten }} {{ "Eintrag" if agt_zeit.ohne_minuten == 1 else "Einträge" }} ohne Minuten {{ "zählt" if agt_zeit.ohne_minuten == 1 else "zählen" }} nicht mit.</p>
+  {% endif %}
+</section>
+
 <!-- ============ EINTRÄGE ============ -->
 <section id="eintraege" class="panel full-panel">
   <h2>Einträge <span class="count">{{ eintraege|length }}</span>
@@ -52,7 +73,7 @@
   <div class="table-wrap">
   <table class="data-table">
     <thead><tr><th>Datum</th><th>Art</th><th>Ort</th><th>Gerät</th><th>Dauer</th><th>Bemerkung</th><th>Nachweis</th>
-</tr></thead>
+      {% if user.role.value == "admin" %}<th class="no-print"></th>{% endif %}</tr></thead>
     <tbody>
     {% for e in eintraege %}
       <tr>
@@ -64,9 +85,10 @@
         <td>{{ (e.dauer_min ~ " min") if e.dauer_min else "—" }}</td>
         <td>{{ e.bemerkung or "" }}</td>
         <td>{% if e.nachweis %}<a href="/personalakte/atemschutz/{{ e.id }}/nachweis" target="_blank" rel="noopener">öffnen</a>{% else %}—{% endif %}</td>
+        {% if user.role.value == "admin" %}<td class="no-print">{% if e.id %}<a href="/personalakte?edit=edit-as-{{ e.id }}#atemschutz">Bearbeiten</a>{% elif e.einsatz_id %}<a href="/einsaetze/{{ e.einsatz_id }}/edit">Bearbeiten</a>{% elif e.uebung_id %}<a href="/uebungen/{{ e.uebung_id }}/edit">Bearbeiten</a>{% endif %}</td>{% endif %}
       </tr>
     {% else %}
-      <tr><td colspan="7" class="muted">Noch keine Einträge.</td></tr>
+      <tr><td colspan="8" class="muted">Noch keine Einträge.</td></tr>
     {% endfor %}
     </tbody>
   </table>
