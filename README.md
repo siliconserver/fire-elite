@@ -71,7 +71,7 @@ Hell- und Dunkelmodus, eine eigene Akzentfarbe je Benutzer und die Installation 
 
 ## Dokumentation
 
-Die ausführliche Anleitung liegt in [`docs/`](docs/index.md) und ist in jeder Installation unter `/docs` erreichbar. Unten auf jeder Seite der App führt „Hilfe zu dieser Seite“ direkt zum passenden Abschnitt.
+Die ausführliche Anleitung liegt in [`docs/`](docs/index.md) und ist in jeder Installation unter `/docs` erreichbar. Unten auf jeder Seite der App führt „Hilfe“ direkt zum passenden Abschnitt.
 
 - [Benutzer](docs/benutzer/index.md): Einsätze, Übungen, Statistiken, Personalakte, Atemschutzpass und Profil
 - [Elite-Admin](docs/elite-admin/index.md): Mandanten, E-Mail-Server, Backups, Impressum und Datenschutz

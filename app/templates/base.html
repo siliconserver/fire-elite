@@ -47,14 +47,9 @@
     {% endif %}
   </div>
   <div class="nav-user">
-    <div class="nav-dropdown">
-      {% set kopf = kopfzeile(user) %}
-      <span class="nav-user-name" title="Angemeldet als {{ user.username }}">{% if kopf.foto %}<img class="nav-avatar" src="{{ kopf.foto }}" alt="" width="28" height="28">{% else %}<span class="nav-avatar nav-avatar-initial" aria-hidden="true">{{ (kopf.name or "?")[:1] | upper }}</span>{% endif %}{{ kopf.name }} <span class="role-badge">{{ "elite-admin" if user.elite else user.role.value }}</span></span>
-      <div class="nav-dropdown-menu">
-        <a href="/profile">Profil</a>
-      </div>
-    </div>
-    <a href="/logout" class="logout">Logout</a>
+    {% set kopf = kopfzeile(user) %}
+    <a href="/profile" class="nav-user-name" title="Mein Profil (angemeldet als {{ user.username }})">{% if kopf.foto %}<img class="nav-avatar" src="{{ kopf.foto }}" alt="" width="28" height="28">{% else %}<span class="nav-avatar nav-avatar-initial" aria-hidden="true">{{ (kopf.name or "?")[:1] | upper }}</span>{% endif %}{{ kopf.name }} <span class="role-badge">{{ "elite-admin" if user.elite else user.role.value }}</span></a>
+    <a href="/logout" class="logout" title="Abmelden" aria-label="Abmelden"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg></a>
   </div>
 </nav>
 {% endif %}
@@ -76,8 +71,7 @@
 </main>
 {% set fi = footer_info() %}
 <footer class="footer">
-  <a href="{{ doku_link(request.url.path, user and user.elite) }}" target="_blank" rel="noopener">Hilfe zu dieser Seite</a>
-  <a href="/docs/" target="_blank" rel="noopener">Dokumentation</a>
+  <a href="{{ doku_link(request.url.path, user and user.elite) }}" target="_blank" rel="noopener" title="Hilfe zu dieser Seite">Hilfe</a>
   <a href="/about">Über Fire Elite</a>
   <span>Version {{ APP_VERSION }}</span>
   {% if fi.impressum %}<a href="{{ fi.impressum.href }}"{% if fi.impressum.extern %} target="_blank" rel="noopener"{% endif %}>Impressum</a>{% endif %}
@@ -92,23 +86,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-// Dropdown-Menüs (+Neu, Profil) per Hover UND per Tap bedienbar machen –
-// ohne Maus-Hover (Handy/Tablet) wäre z.B. das Profil-Menü sonst gar
-// nicht erreichbar, da sein Auslöser kein eigener Link ist.
-document.querySelectorAll(".nav-dropdown").forEach(function (dropdown) {
-  var trigger = dropdown.querySelector(":scope > a, :scope > span");
-  if (!trigger) return;
-  trigger.addEventListener("click", function (e) {
-    var isOpen = dropdown.classList.contains("open");
-    if (trigger.tagName === "A" && !isOpen) {
-      e.preventDefault();
-    }
-    document.querySelectorAll(".nav-dropdown.open").forEach(function (d) {
-      if (d !== dropdown) d.classList.remove("open");
-    });
-    dropdown.classList.toggle("open");
-  });
-});
 // Aktuellen Menüpunkt markieren (aria-current), das Design „Wache“ hebt ihn hervor
 (function () {
   // längster passender Pfad gewinnt, sonst wäre auf /admin/email auch „Mandanten“ (/admin) markiert
@@ -132,11 +109,6 @@ document.querySelectorAll("[data-rename]").forEach(function (btn) {
       var input = form.querySelector("input[name=name]");
       if (input) { input.focus(); input.select(); }
     }
-  });
-});
-document.addEventListener("click", function (e) {
-  document.querySelectorAll(".nav-dropdown.open").forEach(function (d) {
-    if (!d.contains(e.target)) d.classList.remove("open");
   });
 });
 </script>

@@ -118,21 +118,9 @@ a:hover { text-decoration: underline; }
 .nav-links a { color: var(--text); }
 .nav-links a:hover { color: var(--accent); text-decoration: none; }
 
-.nav-dropdown { position: relative; }
-.nav-dropdown-menu {
-  display: none;
-  position: absolute; top: 100%; left: 0;
-  background: var(--bg-alt); border: 1px solid var(--border); border-radius: 6px;
-  min-width: 160px; padding: 0.3rem; flex-direction: column; z-index: 10;
-}
-.nav-dropdown:hover .nav-dropdown-menu, .nav-dropdown.open .nav-dropdown-menu { display: flex; }
-.nav-dropdown-menu a { padding: 0.4rem 0.6rem; border-radius: 4px; }
-.nav-dropdown-menu a:hover { background: var(--border); text-decoration: none; }
-.nav-user .nav-dropdown { cursor: pointer; }
-.nav-user .nav-dropdown-menu { left: auto; right: 0; }
-
 .nav-user { display: flex; align-items: center; gap: 1rem; color: var(--text-muted); font-size: 0.9rem; }
-.nav-user-name { display: inline-flex; align-items: center; gap: 0.5rem; }
+.nav-user-name { display: inline-flex; align-items: center; gap: 0.5rem; color: inherit; }
+.nav-user-name:hover { color: var(--accent); text-decoration: none; }
 .nav-avatar {
   width: 28px; height: 28px; flex: none;
   border-radius: 50%; object-fit: cover;
@@ -151,7 +139,12 @@ a:hover { text-decoration: underline; }
   font-size: 0.75rem;
   text-transform: uppercase;
 }
-.logout { color: var(--text-muted); }
+.logout {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 6px; color: var(--text-muted);
+}
+.logout:hover { color: var(--accent); background: var(--border); text-decoration: none; }
+.logout svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .container {
   max-width: 1200px;
@@ -659,6 +652,13 @@ details.nachweis-edit[open] { display: block; margin: 0.4rem 0 0; }
 .filter-bar .filter-q input { width: 100%; }
 .filter-bar select { width: auto; }
 .filter-bar .checkbox { white-space: nowrap; }
+.filter-chip {
+  display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap;
+  background: var(--bg-alt); border: 1px solid var(--border); border-radius: 999px;
+  padding: 0.2rem 0.4rem 0.2rem 0.75rem; font-size: 0.85rem;
+}
+.filter-chip a { color: var(--text-muted); padding: 0 0.3rem; font-size: 1rem; line-height: 1; }
+.filter-chip a:hover { color: var(--accent); text-decoration: none; }
 .link-btn.link-neutral { color: var(--accent); }
 
 /* Profil: Auswahl des Designs (1.34) */

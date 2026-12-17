@@ -215,6 +215,7 @@ DOKU_SEITEN = [
     ("/fahrzeuge", "benutzer/fahrzeuge/"),
     ("/settings/fahrzeuge", "benutzer/fahrzeuge/"),
     ("/settings", "benutzer/einstellungen/"),
+    ("/settings/hilfe", "benutzer/hilfe/"),
     ("/profile", "benutzer/profil/"),
     ("/about", "benutzer/ueber-elite/"),
     ("/login", "benutzer/anmelden/"),
@@ -222,6 +223,7 @@ DOKU_SEITEN = [
     ("/admin/email", "elite-admin/email/"),
     ("/admin/backups", "elite-admin/backups/"),
     ("/admin/footer", "elite-admin/footer/"),
+    ("/admin/hilfe", "benutzer/hilfe/"),
 ]
 
 

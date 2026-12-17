@@ -2,7 +2,7 @@
 
 Die Einstellungen sieht nur ein **Admin** des Mandanten. Sie gelten für den ganzen Mandanten.
 Oben wählst du den Bereich: **Allgemein** (Bundesland, Zeitplan, E-Mail-Texte), **Funktionen**,
-**Fahrzeuge** (siehe [Fahrzeuge](fahrzeuge.md)), **Benutzer** und **Datensicherung & Export**.
+**Fahrzeuge** (siehe [Fahrzeuge](fahrzeuge.md)), **Benutzer**, **Datensicherung & Export** und [Hilfe](hilfe.md).
 
 ## Bundesland
 

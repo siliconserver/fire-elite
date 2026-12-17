@@ -1,6 +1,7 @@
 # Profil
 
-Das Profil erreichst du rechts oben über deinen Namen. Dort steht dein Vorname aus der
+Das Profil erreichst du mit einem Klick auf deinen Namen rechts oben. Daneben meldet dich das
+Tür-Symbol ab. Dort steht dein Vorname aus der
 [Personalakte](personalakte.md); ist dort noch kein Name eingetragen, dein Benutzername.
 
 ## Darstellung
@@ -17,7 +18,7 @@ Das Profil erreichst du rechts oben über deinen Namen. Dort steht dein Vorname 
       in der Sonne und mit Handschuhen.
     - *Wache*: das Menü steht als Seitenleiste links in einer abgedunkelten Akzentfarbe,
       der Inhalt bleibt ruhig auf neutralen Grautönen. Der aktuelle Menüpunkt ist
-      hervorgehoben, Profil und Logout stehen unten in der Leiste. Auf dem Handy wird
+      hervorgehoben, Name (Profil) und Abmelden stehen unten in der Leiste. Auf dem Handy wird
       die Leiste zur farbigen Kopfzeile mit waagerecht wischbarem Menü. Angelehnt an
       das Theme „Wache“ aus Glutnest.
 

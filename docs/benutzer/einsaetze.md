@@ -7,7 +7,10 @@ Einsatz mit allen Angaben, Karte und Bildern.
 
 Das Suchfeld über der Liste findet Einsätze nach Ort, Adresse, Stichwort, Bemerkung,
 Einsatzmittel oder Einsatznummer. Mehrere Wörter müssen alle vorkommen, z.B. `B2 Nordstadt`.
-Daneben filterst du nach Jahr, Art, Funktion, Einsatzmittel und „nur unter Atemschutz“.
+Daneben filterst du nach Jahr, Art, Funktion, Einsatzmittel, Position (mit oder ohne
+Kartenposition) und „nur unter Atemschutz“. Kommst du von der [Karte](karte.md), ist
+zusätzlich deren Zeitraum gesetzt; er steht als „Zeitraum: …“ in der Filterleiste und
+lässt sich mit dem × entfernen.
 Über dem Ergebnis steht, wie viele Einsätze von allen passen; **Zurücksetzen** zeigt wieder
 alle. Die Adresse der gefilterten Liste kannst du als Lesezeichen speichern.
 

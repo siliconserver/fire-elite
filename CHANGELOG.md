@@ -3,6 +3,13 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.39 (2026-12-17)
+- Kopfzeile: Ein Klick auf den eigenen Namen öffnet direkt das Profil, das Untermenü entfällt; statt „Logout“ steht ein Tür-Symbol zum Abmelden (Issue #78)
+- Karte: Die Angaben „… Einsätze mit Position“ und „… ohne Position“ unter der Karte sind Links auf die Einsatzliste, gefiltert auf genau diese Einsätze im selben Zeitraum (Issue #79)
+- Einsatzliste: neuer Filter „Mit/Ohne Position“; ein von der Karte übernommener Zeitraum steht in der Filterleiste und lässt sich mit × entfernen
+- Footer: „Hilfe zu dieser Seite“ heißt jetzt „Hilfe“, der Link „Dokumentation“ ist auf die neue Seite Hilfe umgezogen (Issue #81)
+- Neue Seite Hilfe unter Einstellungen › Hilfe und für den Elite-Admin als Menüpunkt „Hilfe“: Links zur Doku sowie „Fehler melden“ und „Wunsch äußern“ direkt mit den GitHub-Vorlagen
+
 ## 1.38 (2026-12-17)
 - Über Fire Elite: Der Elite-Admin kann mit „Auf Updates prüfen“ sofort bei GitHub nachsehen; gibt es eine neue Version, wird daraus „Update installieren“ (Issue #77)
 - Update installieren lädt das neue Image und startet Elite neu (docker compose pull && docker compose up -d), die Seite lädt danach von selbst und zeigt bei Fehlern die Ausgabe

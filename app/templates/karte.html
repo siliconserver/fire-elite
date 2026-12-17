@@ -17,10 +17,11 @@
     {% endfor %}
   </div>
   <div id="karte" class="einsatz-map karte-map"></div>
+  {% set zr = "preset=" ~ preset ~ (("&from=" ~ from_date) if from_date else "") ~ (("&to=" ~ to_date) if to_date else "") %}
   <p class="muted karte-hint">
-    {{ anzahl }} {{ "Einsatz" if anzahl == 1 else "Einsätze" }} mit Position.
+    <a href="/einsaetze?position=mit&amp;{{ zr }}">{{ anzahl }} {{ "Einsatz" if anzahl == 1 else "Einsätze" }} mit Position</a>.
     {% if ohne_position %}
-    {{ ohne_position }} {{ "Einsatz" if ohne_position == 1 else "Einsätze" }} im Zeitraum ohne Position. Sobald ein Einsatz eine Adresse oder Stecknadel hat, erscheint er hier.
+    <a href="/einsaetze?position=ohne&amp;{{ zr }}">{{ ohne_position }} {{ "Einsatz" if ohne_position == 1 else "Einsätze" }} im Zeitraum ohne Position</a>. Sobald ein Einsatz eine Adresse oder Stecknadel hat, erscheint er hier.
     {% endif %}
   </p>
 </div>
