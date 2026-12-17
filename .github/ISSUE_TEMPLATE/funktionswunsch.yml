@@ -1,0 +1,40 @@
+name: Funktionswunsch
+description: Idee oder Wunsch für Fire Elite.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Was wünschst du dir?
+      description: Beschreibe die Funktion oder Änderung.
+    validations:
+      required: true
+  - type: textarea
+    id: nutzen
+    attributes:
+      label: Wofür brauchst du das?
+      description: Welches Problem löst es, oder in welcher Situation würde es dir helfen?
+    validations:
+      required: true
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Bereich
+      options:
+        - Einsätze
+        - Übungen
+        - Personalakte
+        - Atemschutzpass
+        - Statistiken / Jahresrückblick
+        - Benachrichtigungen
+        - Verwaltung / Installation
+        - Sonstiges
+    validations:
+      required: false
+  - type: textarea
+    id: alternativen
+    attributes:
+      label: Alternativen
+      description: Wie löst du es bisher, oder hast du andere Lösungen überlegt?
+    validations:
+      required: false
