@@ -50,32 +50,32 @@
 </form>
 
 <div class="table-wrap">
-<table class="data-table clickable-rows">
+<table class="data-table clickable-rows liste-breit">
   <thead>
     <tr>
       <th>Nr.</th>
       <th>Start</th>
-      <th class="hide-sm">Ende</th>
+      <th class="hide-sm hide-md">Ende</th>
       <th>Ort</th>
       <th class="hide-sm">Art</th>
       <th class="hide-sm">Funktion</th>
       <th class="hide-sm">Alarmierung</th>
       <th class="hide-sm">Einsatzmittel</th>
-      <th class="hide-sm">AGT</th>
+      <th class="hide-sm hide-schmal">AGT</th>
     </tr>
   </thead>
   <tbody>
   {% for e in einsaetze %}
     <tr data-href="/einsaetze/{{ e.id }}">
       <td><a href="/einsaetze/{{ e.id }}">{{ e.nummer }}</a></td>
-      <td>{{ e.start.strftime("%d.%m.%Y %H:%M") }}</td>
-      <td class="hide-sm">{{ e.ende.strftime("%d.%m.%Y %H:%M") }}</td>
+      <td class="wrap datum"><span class="nobr">{{ e.start.strftime("%d.%m.%Y") }}</span> <span class="nobr">{{ e.start.strftime("%H:%M") }}</span></td>
+      <td class="wrap datum hide-sm hide-md"><span class="nobr">{{ e.ende.strftime("%d.%m.%Y") }}</span> <span class="nobr">{{ e.ende.strftime("%H:%M") }}</span></td>
       <td class="wrap">{{ e.ort }}</td>
       <td class="hide-sm">{{ e.art.value }}</td>
-      <td class="hide-sm">{{ e.funktion.name }}</td>
+      <td class="wrap hide-sm">{{ e.funktion.name }}</td>
       <td class="wrap hide-sm">{{ e.alarmierung }}</td>
-      <td class="hide-sm">{{ e.einsatzmittel.name if e.einsatzmittel else "—" }}</td>
-      <td class="hide-sm">{% if e.angeschnauft %}{{ e.agt.value if e.agt else "—" }}{% else %}—{% endif %}</td>
+      <td class="wrap hide-sm">{{ e.einsatzmittel.name if e.einsatzmittel else "—" }}</td>
+      <td class="hide-sm hide-schmal">{% if e.angeschnauft %}{{ e.agt.value if e.agt else "—" }}{% else %}—{% endif %}</td>
     </tr>
   {% else %}
     <tr><td colspan="9" class="muted">{% if filter.aktiv %}Keine Einsätze passen zur Suche.{% else %}Noch keine Einsätze erfasst.{% endif %}</td></tr>

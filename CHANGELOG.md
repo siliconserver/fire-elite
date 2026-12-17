@@ -3,6 +3,11 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.41 (2026-12-17)
+- Einsatzliste und Übungsliste nutzen die ganze Bildschirmbreite statt höchstens 1200 px; lange Angaben (Ort, Alarmierung, Funktion, Einsatzmittel) brechen um, statt die Tabelle zur Seite scrollen zu lassen. Wird es eng (z. B. neben der Seitenleiste im Design „Wache“), fallen erst „Ende“ und dann „AGT“ weg (Issue #85)
+- Personalakte: Bearbeiten, Löschen, Nachweis öffnen/ändern/hochladen/entfernen und Foto entfernen sind jetzt einheitliche Knöpfe statt Textlinks, Löschen und Entfernen in Rot (Issue #86)
+- Atemschutzpass: „Öffnen“ und „Bearbeiten“ in der Tabelle ebenfalls als Knöpfe; Personalakte- und Pass-Tabellen brechen Text um und blenden auf schmalen Bildschirmen Ort, Gerät, Dauer und Bemerkung aus
+
 ## 1.40 (2026-12-17)
 - Kopfzeile: Die Rollen-Kennzeichnung (ADMIN, ELITE-ADMIN) neben dem Namen entfällt, damit Name und Abmelden-Symbol im Design „Wache“ in einer Zeile stehen; die Rolle steht jetzt im Tooltip („angemeldet als ADMIN …“). Lange Namen werden mit „…“ gekürzt (Issue #83)
 

@@ -71,8 +71,8 @@
   <p class="muted small no-print">G26, UVV, Belastungsübungen, Einsatzübungen und Fortbildungen trägst du in der
     Personalakte ein. Realeinsätze und Übungen kommen automatisch aus den Einsätzen und Übungen (Funktion AGT, angeschnauft).</p>
   <div class="table-wrap">
-  <table class="data-table">
-    <thead><tr><th>Datum</th><th>Art</th><th>Ort</th><th>Gerät</th><th>Dauer</th><th>Bemerkung</th><th>Nachweis</th>
+  <table class="data-table akte-tabelle">
+    <thead><tr><th>Datum</th><th>Art</th><th class="hide-sm">Ort</th><th class="hide-sm">Gerät</th><th class="hide-sm">Dauer</th><th class="hide-sm hide-md">Bemerkung</th><th>Nachweis</th>
       {% if user.role.value == "admin" %}<th class="no-print"></th>{% endif %}</tr></thead>
     <tbody>
     {% for e in eintraege %}
@@ -80,12 +80,12 @@
         <td>{{ fmt(e.datum) }}</td>
         <td>{% if e.einsatz_id %}<a href="/einsaetze/{{ e.einsatz_id }}">{{ e.art_label }} #{{ e.einsatz_nummer }}</a>{% elif e.uebung_id %}<a href="/uebungen/{{ e.uebung_id }}">{{ e.art_label }} (Übung)</a>{% else %}{{ e.art_label }}{% endif %}
           {% if e.gueltig_bis %}<div class="muted small">gültig bis {{ fmt(e.gueltig_bis) }}</div>{% endif %}</td>
-        <td>{{ e.ort or "—" }}</td>
-        <td>{{ e.geraet or "—" }}</td>
-        <td>{{ (e.dauer_min ~ " min") if e.dauer_min else "—" }}</td>
-        <td>{{ e.bemerkung or "" }}</td>
-        <td>{% if e.nachweis %}<a href="/personalakte/atemschutz/{{ e.id }}/nachweis" target="_blank" rel="noopener">öffnen</a>{% else %}—{% endif %}</td>
-        {% if user.role.value == "admin" %}<td class="no-print">{% if e.id %}<a href="/personalakte?edit=edit-as-{{ e.id }}#atemschutz">Bearbeiten</a>{% elif e.einsatz_id %}<a href="/einsaetze/{{ e.einsatz_id }}/edit">Bearbeiten</a>{% elif e.uebung_id %}<a href="/uebungen/{{ e.uebung_id }}/edit">Bearbeiten</a>{% endif %}</td>{% endif %}
+        <td class="hide-sm">{{ e.ort or "—" }}</td>
+        <td class="hide-sm">{{ e.geraet or "—" }}</td>
+        <td class="hide-sm">{{ (e.dauer_min ~ " min") if e.dauer_min else "—" }}</td>
+        <td class="hide-sm hide-md">{{ e.bemerkung or "" }}</td>
+        <td>{% if e.nachweis %}<a class="btn-secondary btn-sm" href="/personalakte/atemschutz/{{ e.id }}/nachweis" target="_blank" rel="noopener">Öffnen</a>{% else %}—{% endif %}</td>
+        {% if user.role.value == "admin" %}<td class="no-print row-actions">{% if e.id %}<a class="btn-secondary btn-sm" href="/personalakte?edit=edit-as-{{ e.id }}#atemschutz">Bearbeiten</a>{% elif e.einsatz_id %}<a class="btn-secondary btn-sm" href="/einsaetze/{{ e.einsatz_id }}/edit">Bearbeiten</a>{% elif e.uebung_id %}<a class="btn-secondary btn-sm" href="/uebungen/{{ e.uebung_id }}/edit">Bearbeiten</a>{% endif %}</td>{% endif %}
       </tr>
     {% else %}
       <tr><td colspan="8" class="muted">Noch keine Einträge.</td></tr>
