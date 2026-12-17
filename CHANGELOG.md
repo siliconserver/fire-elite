@@ -3,6 +3,9 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.40 (2026-12-17)
+- Kopfzeile: Die Rollen-Kennzeichnung (ADMIN, ELITE-ADMIN) neben dem Namen entfällt, damit Name und Abmelden-Symbol im Design „Wache“ in einer Zeile stehen; die Rolle steht jetzt im Tooltip („angemeldet als ADMIN …“). Lange Namen werden mit „…“ gekürzt (Issue #83)
+
 ## 1.39 (2026-12-17)
 - Kopfzeile: Ein Klick auf den eigenen Namen öffnet direkt das Profil, das Untermenü entfällt; statt „Logout“ steht ein Tür-Symbol zum Abmelden (Issue #78)
 - Karte: Die Angaben „… Einsätze mit Position“ und „… ohne Position“ unter der Karte sind Links auf die Einsatzliste, gefiltert auf genau diese Einsätze im selben Zeitraum (Issue #79)
