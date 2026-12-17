@@ -3,6 +3,9 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.36 (2026-12-17)
+- GitHub: Vorlagen für neue Issues, „Fehler melden“ (mit Version, Gerät, Browser und Logs) und „Funktionswunsch“ (mit Nutzen und Bereich); leere Issues gibt es nur noch für Maintainer
+
 ## 1.35 (2026-12-08)
 - Statistiken: Neuer Abschnitt „Zeit unter Atemschutz“ mit der Gesamtzeit im gewählten Zeitraum, Anzahl, Durchschnitt und dem längsten Einsatz unter Atemschutz
 - Filter nach Gerät: Alle, PA (Pressluftatmer), Filter und CSA (Chemikalienschutzanzug), jeweils mit der Zeit des Geräts; der Filter bleibt beim Wechsel von Zeitraum und Auswertung erhalten

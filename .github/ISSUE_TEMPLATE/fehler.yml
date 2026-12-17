@@ -1,0 +1,73 @@
+name: Fehler melden
+description: Etwas funktioniert in Fire Elite nicht wie erwartet.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke, dass du einen Fehler meldest. Bitte keine persönlichen Daten (Namen, Einsatzdetails, Zugangsdaten) in Texte oder Screenshots schreiben.
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was ist passiert?
+      description: Beschreibe kurz, was nicht funktioniert.
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte zum Nachstellen
+      description: Wie lässt sich der Fehler auslösen?
+      placeholder: |
+        1. Seite „Einsätze“ öffnen
+        2. Auf „+ Neuer Einsatz“ klicken
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Was hast du erwartet?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Steht auf der Seite „Über Elite“.
+      placeholder: z. B. 1.36
+    validations:
+      required: true
+  - type: dropdown
+    id: geraet
+    attributes:
+      label: Gerät
+      options:
+        - PC / Laptop
+        - Handy
+        - Tablet
+        - Als App auf dem Startbildschirm
+    validations:
+      required: false
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: z. B. Firefox 133, Safari auf iOS 18
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Fehlermeldung
+      description: Falls vorhanden, z. B. aus `docker compose logs`. Wird automatisch als Code formatiert.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Bilder kannst du hier hineinziehen.
+    validations:
+      required: false
