@@ -273,3 +273,149 @@
   [data-design="signal"] .settings-nav a,
   [data-design="signal"] .quelle-switch a { padding: 0.6rem 1rem; font-weight: 700; }
 }
+
+/* ==================================================================== Wache
+   Angelehnt an das Glutnest-Theme „Wache“: Menü als Seitenleiste in der
+   Farbe der Wehr (abgedunkelte Akzentfarbe), der Inhalt bleibt neutral auf
+   ruhigen Grautönen mit weißen Karten. Unter 900 px wird die Seitenleiste
+   zur farbigen Kopfzeile mit waagerecht scrollbarem Menü. */
+@media screen {
+  :root[data-design="wache"] {
+    --bg: #0f0f10;
+    --bg-alt: #18181a;
+    --border: #2c2c30;
+    --border-hover: #3a3a40;
+    --text: #ececec;
+    --text-muted: #9a9a9f;
+    --radius: 10px;
+    --flaeche-2: #1f1f22;
+    --seite: color-mix(in oklab, var(--accent) 38%, #111);
+    --seite-breite: 236px;
+  }
+  :root[data-design="wache"][data-theme="light"] {
+    color-scheme: light;
+    --bg: #f5f5f4;
+    --bg-alt: #ffffff;
+    --border: #e7e5e4;
+    --border-hover: #d6d3d1;
+    --text: #1c1917;
+    --text-muted: #6b6560;
+    --flaeche-2: #fafaf9;
+    --seite: color-mix(in oklab, var(--accent) 82%, black);
+  }
+}
+@media screen and (prefers-color-scheme: light) {
+  :root[data-design="wache"]:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f5f5f4;
+    --bg-alt: #ffffff;
+    --border: #e7e5e4;
+    --border-hover: #d6d3d1;
+    --text: #1c1917;
+    --text-muted: #6b6560;
+    --flaeche-2: #fafaf9;
+    --seite: color-mix(in oklab, var(--accent) 82%, black);
+  }
+}
+@media screen {
+  [data-design="wache"] body {
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* Menü in der Farbe der Wehr */
+  [data-design="wache"] .navbar {
+    background: var(--seite);
+    color: #fff;
+    border-bottom: 0;
+  }
+  [data-design="wache"] .nav-brand { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.01em; }
+  [data-design="wache"] .nav-links a {
+    color: #fff;
+    border-radius: 8px;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.92rem;
+  }
+  [data-design="wache"] .nav-links a:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+  [data-design="wache"] .nav-links a[aria-current="page"] { background: rgb(255 255 255 / 0.18); font-weight: 600; }
+  [data-design="wache"] .nav-user,
+  [data-design="wache"] .logout { color: rgb(255 255 255 / 0.75); }
+  [data-design="wache"] .logout:hover { color: #fff; }
+  [data-design="wache"] .role-badge { background: rgb(255 255 255 / 0.15); color: #fff; }
+  [data-design="wache"] .nav-avatar { border-color: rgb(255 255 255 / 0.3); }
+  [data-design="wache"] .nav-avatar-initial { background: rgb(255 255 255 / 0.15); color: #fff; }
+  [data-design="wache"] .nav-dropdown-menu { color: var(--text); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+  [data-design="wache"] .navbar :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  /* Inhalt: neutrale Karten, Tabellenkopf wie in Glutnest */
+  [data-design="wache"] h1 { font-size: 1.5rem; }
+  [data-design="wache"] .panel,
+  [data-design="wache"] .full-panel,
+  [data-design="wache"] .detail-grid,
+  [data-design="wache"] .chart-card,
+  [data-design="wache"] .stat-card,
+  [data-design="wache"] .login-box { background: var(--bg-alt); border-color: var(--border); }
+  [data-design="wache"] .stat-card { text-align: left; }
+  [data-design="wache"] .data-table { background: var(--bg-alt); }
+  [data-design="wache"] .data-table th {
+    background: var(--flaeche-2);
+    font-size: 0.75rem;
+    letter-spacing: 0.03em;
+  }
+  [data-design="wache"] .data-table td a { font-weight: 600; }
+  [data-design="wache"] .btn,
+  [data-design="wache"] .btn-secondary { border-radius: 8px; font-weight: 600; }
+  [data-design="wache"] .btn-secondary {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border-hover);
+  }
+  [data-design="wache"] .btn-secondary:hover { background: var(--flaeche-2); }
+  [data-design="wache"] .alert { border-width: 0 0 0 3px; }
+  [data-design="wache"] .settings-nav a.active { color: var(--accent); }
+}
+
+/* Breite Bildschirme: Seitenleiste links */
+@media screen and (min-width: 900px) {
+  [data-design="wache"] body:has(> .navbar) { padding-left: var(--seite-breite); }
+  [data-design="wache"] .navbar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--seite-breite);
+    z-index: 20;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    padding: max(1.1rem, env(safe-area-inset-top)) 0.7rem 0.9rem max(0.7rem, env(safe-area-inset-left));
+    overflow-y: auto;
+  }
+  [data-design="wache"] .nav-brand { padding: 0.2rem 0.7rem 0.9rem; }
+  [data-design="wache"] .nav-links { flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+  [data-design="wache"] .nav-links a { display: block; }
+  [data-design="wache"] .nav-user {
+    margin-top: auto;
+    padding: 0.8rem 0.5rem 0;
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+  }
+  [data-design="wache"] .nav-user .nav-dropdown-menu { top: auto; bottom: 100%; left: 0; right: auto; }
+  [data-design="wache"] .container { padding-left: 2rem; padding-right: 2rem; }
+}
+
+/* Schmale Bildschirme: farbige Kopfzeile, Menü waagerecht scrollbar */
+@media screen and (max-width: 899.98px) {
+  [data-design="wache"] .navbar { row-gap: 0.4rem; padding-bottom: 0.5rem; }
+  [data-design="wache"] .nav-links {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 2px;
+    margin: 0 -0.5rem;
+    scrollbar-width: none;
+  }
+  [data-design="wache"] .nav-links a { white-space: nowrap; }
+}

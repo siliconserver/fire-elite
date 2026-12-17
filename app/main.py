@@ -206,6 +206,7 @@ DESIGNS = {
     "leitstelle": ("Leitstelle", "Kompakt und technisch: eckig, dichte Tabellen, viel auf einen Blick."),
     "einsatzbuch": ("Einsatzbuch", "Wie ein gedrucktes Buch: Papierton, Serifen und linierte Tabellen."),
     "signal": ("Signal", "Große Schrift, große Knöpfe, starker Kontrast. Gut fürs Handy draußen und mit Handschuhen."),
+    "wache": ("Wache", "Menü als Seitenleiste in der Akzentfarbe, Inhalt ruhig und neutral. Angelehnt an Glutnest."),
 }
 templates.env.globals["MESSAGES"] = MESSAGES
 

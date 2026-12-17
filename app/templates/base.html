@@ -109,6 +109,16 @@ document.querySelectorAll(".nav-dropdown").forEach(function (dropdown) {
     dropdown.classList.toggle("open");
   });
 });
+// Aktuellen Menüpunkt markieren (aria-current), das Design „Wache“ hebt ihn hervor
+(function () {
+  var here = location.pathname.replace(/\/+$/, "") || "/";
+  document.querySelectorAll(".nav-links a").forEach(function (a) {
+    var path = a.pathname.replace(/\/+$/, "") || "/";
+    var hit = path === "/" ? here === "/" : (here === path || here.indexOf(path + "/") === 0);
+    if (hit && a.hash) hit = location.hash ? location.hash === a.hash : a === a.parentNode.querySelector("a");
+    if (hit) a.setAttribute("aria-current", "page");
+  });
+})();
 // „Umbenennen“-Knopf: blendet das Formular mit dem neuen Namen ein und aus
 document.querySelectorAll("[data-rename]").forEach(function (btn) {
   btn.addEventListener("click", function () {
