@@ -22,7 +22,7 @@ jobs:
       created: ${{ steps.create.outputs.created }}
       version: ${{ steps.changelog.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Version und Notizen aus CHANGELOG.md lesen
         id: changelog
