@@ -2145,6 +2145,7 @@ SETTINGS_BEREICHE = (
     ("fahrzeuge", "Fahrzeuge"),
     ("benutzer", "Benutzer"),
     ("sicherung", "Datensicherung & Export"),
+    ("hilfe", "Hilfe"),
 )
 
 
@@ -2197,6 +2198,11 @@ def settings_benutzer(request: Request, db: Session = Depends(get_db)):
 @app.get("/settings/sicherung", response_class=HTMLResponse)
 def settings_sicherung(request: Request, db: Session = Depends(get_db)):
     return _settings_page(request, db, "sicherung")
+
+
+@app.get("/settings/hilfe", response_class=HTMLResponse)
+def settings_hilfe(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "hilfe")
 
 
 @app.post("/settings/schedule")
@@ -2471,6 +2477,7 @@ ADMIN_BEREICHE = (
     ("email", "E-Mail", "/admin/email"),
     ("backups", "Backups", "/admin/backups"),
     ("footer", "Footer", "/admin/footer"),
+    ("hilfe", "Hilfe", "/admin/hilfe"),
 )
 ADMIN_PFADE = {key: pfad for key, _, pfad in ADMIN_BEREICHE}
 templates.env.globals["ADMIN_BEREICHE"] = ADMIN_BEREICHE
@@ -2528,6 +2535,11 @@ def admin_backups_page(request: Request, db: Session = Depends(get_db)):
 @app.get("/admin/footer", response_class=HTMLResponse)
 def admin_footer_page(request: Request, db: Session = Depends(get_db)):
     return _admin_page(request, db, "footer")
+
+
+@app.get("/admin/hilfe", response_class=HTMLResponse)
+def admin_hilfe_page(request: Request, db: Session = Depends(get_db)):
+    return _admin_page(request, db, "hilfe")
 
 
 @app.post("/admin/smtp")

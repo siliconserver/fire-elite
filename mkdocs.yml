@@ -70,6 +70,7 @@ nav:
       - Profil: benutzer/profil.md
       - Einstellungen (Admin): benutzer/einstellungen.md
       - Über Elite: benutzer/ueber-elite.md
+      - Hilfe und Rückmeldung: benutzer/hilfe.md
       - Als App aufs Handy: benutzer/handy-app.md
   - Elite-Admin:
       - elite-admin/index.md

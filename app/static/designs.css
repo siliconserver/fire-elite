@@ -225,7 +225,6 @@
   [data-design="signal"] .nav-brand { font-size: 1.15rem; font-weight: 800; }
   [data-design="signal"] .nav-links { gap: 0.4rem 1.2rem; }
   [data-design="signal"] .nav-links a { font-weight: 700; padding: 0.35rem 0; }
-  [data-design="signal"] .nav-dropdown-menu a { padding: 0.75rem 0.9rem; }
   [data-design="signal"] h1 { font-size: 1.9rem; font-weight: 800; }
   [data-design="signal"] h2 { font-size: 1.3rem; font-weight: 800; }
   [data-design="signal"] .muted { font-size: 1rem; }
@@ -341,11 +340,11 @@
   [data-design="wache"] .nav-links a[aria-current="page"] { background: rgb(255 255 255 / 0.18); font-weight: 600; }
   [data-design="wache"] .nav-user,
   [data-design="wache"] .logout { color: rgb(255 255 255 / 0.75); }
-  [data-design="wache"] .logout:hover { color: #fff; }
+  [data-design="wache"] .nav-user-name:hover { color: #fff; }
+  [data-design="wache"] .logout:hover { color: #fff; background: rgb(255 255 255 / 0.1); }
   [data-design="wache"] .role-badge { background: rgb(255 255 255 / 0.15); color: #fff; }
   [data-design="wache"] .nav-avatar { border-color: rgb(255 255 255 / 0.3); }
   [data-design="wache"] .nav-avatar-initial { background: rgb(255 255 255 / 0.15); color: #fff; }
-  [data-design="wache"] .nav-dropdown-menu { color: var(--text); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
   [data-design="wache"] .navbar :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
   /* Inhalt: neutrale Karten, Tabellenkopf wie in Glutnest */
@@ -401,7 +400,6 @@
     flex-wrap: wrap;
     gap: 0.6rem 1rem;
   }
-  [data-design="wache"] .nav-user .nav-dropdown-menu { top: auto; bottom: 100%; left: 0; right: auto; }
   [data-design="wache"] .container { padding-left: 2rem; padding-right: 2rem; }
 }
 

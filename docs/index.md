@@ -15,8 +15,9 @@ Diese Doku hat drei Teile, je nachdem, wer du bist:
 | [Server-Betrieb](sysadmin/index.md) | wer den Docker-Container betreibt | Installation, `.env`, Reverse-Proxy, Updates, Daten, Telegram und Signal |
 
 !!! tip "Hilfe direkt aus der App"
-    Unten auf jeder Seite von Fire Elite steht **Hilfe zu dieser Seite**. Der Link führt
-    genau zu dem Abschnitt dieser Doku, der zur gerade geöffneten Seite passt.
+    Unten auf jeder Seite von Fire Elite steht **Hilfe**. Der Link führt genau zu dem
+    Abschnitt dieser Doku, der zur gerade geöffneten Seite passt. Die ganze Doku und die
+    Knöpfe zum Melden von Fehlern und Wünschen findest du unter [Hilfe](benutzer/hilfe.md).
 
 ## Rollen auf einen Blick
 

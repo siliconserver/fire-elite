@@ -1,0 +1,24 @@
+{# Hilfe-Unterseite in den Einstellungen und der Elite-Verwaltung (Issue #81) #}
+{% set repo = "https://github.com/siliconserver/fire-elite" %}
+<section class="panel full-panel hilfe">
+  <h2>Dokumentation</h2>
+  <p class="muted">Die Anleitung zu allen Seiten von Fire Elite. Zur Seite, auf der du gerade bist, führt unten im Footer der Link „Hilfe“.</p>
+  <div class="actions">
+    {% if user.elite %}
+    <a href="/docs/elite-admin/" class="btn" target="_blank" rel="noopener">Doku für den Elite-Admin</a>
+    <a href="/docs/sysadmin/" class="btn-secondary" target="_blank" rel="noopener">Server-Betrieb</a>
+    {% else %}
+    <a href="/docs/benutzer/" class="btn" target="_blank" rel="noopener">Doku öffnen</a>
+    {% endif %}
+    <a href="/docs/" class="btn-secondary" target="_blank" rel="noopener">Gesamte Dokumentation</a>
+  </div>
+</section>
+<section class="panel full-panel hilfe">
+  <h2>Fehler melden oder Wunsch äußern</h2>
+  <p class="muted">Rückmeldungen laufen über GitHub, dafür brauchst du ein (kostenloses) GitHub-Konto. Bitte nenne die Version {{ APP_VERSION }} und schreib keine Einsatzdaten oder Namen in die Meldung, sie ist öffentlich.</p>
+  <div class="actions">
+    <a href="{{ repo }}/issues/new?template=fehler.yml" class="btn" target="_blank" rel="noopener">Fehler melden</a>
+    <a href="{{ repo }}/issues/new?template=funktionswunsch.yml" class="btn-secondary" target="_blank" rel="noopener">Wunsch äußern</a>
+    <a href="{{ repo }}/issues" class="btn-secondary" target="_blank" rel="noopener">Bestehende Meldungen ansehen</a>
+  </div>
+</section>
