@@ -3,6 +3,15 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.38 (2026-12-17)
+- Über Fire Elite: Der Elite-Admin kann mit „Auf Updates prüfen“ sofort bei GitHub nachsehen; gibt es eine neue Version, wird daraus „Update installieren“ (Issue #77)
+- Update installieren lädt das neue Image und startet Elite neu (docker compose pull && docker compose up -d), die Seite lädt danach von selbst und zeigt bei Fehlern die Ausgabe
+- Dafür gibt es den optionalen Container „updater“ (in der .env COMPOSE_PROFILES=updater); nur er hat Zugriff auf Docker, die App legt bloß eine Anforderung in ./data/update ab. Ohne ihn zeigt die Seite wie bisher den Befehl
+- Andere Benutzer sehen weiterhin nur den Hinweis „Update verfügbar“, Prüfen und Installieren gehen nur als Elite-Admin
+- Hinweis auf der Seite, wenn in der .env eine feste Version (ELITE_TAG) steht
+- Elite-Verwaltung in Unterseiten aufgeteilt wie die Einstellungen: Mandanten, E-Mail, Backups und Footer sind eigene Seiten statt einer langen Seite mit Sprungmarken; alte Lesezeichen wie /admin#email führen weiter
+- Menü des Elite-Admins: neuer Punkt „Über Fire Elite“
+
 ## 1.37 (2026-12-17)
 - Neues Design „Wache“ (Profil → Darstellung), angelehnt an das gleichnamige Glutnest-Theme: Menü als Seitenleiste links in der abgedunkelten Akzentfarbe, Inhalt neutral mit weißen Karten; auf dem Handy farbige Kopfzeile mit wischbarem Menü
 - Der aktuelle Menüpunkt wird markiert (aria-current), das Design „Wache“ hebt ihn hervor

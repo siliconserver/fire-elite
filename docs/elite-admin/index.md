@@ -16,8 +16,10 @@ beim ersten Start angelegt. Ist dort kein Passwort gesetzt, erzeugt Elite eins u
 es einmal ins Log (`docker compose logs app`). Ändere es danach im Profil. Siehe
 [Konfiguration](../sysadmin/konfiguration.md).
 
-Nach der Anmeldung zeigt die Menüleiste nur **Mandanten**, **E-Mail**, **Backups** und
-**Footer**. Im Profil gibt es Farbschema, Zwei-Faktor-Anmeldung und Passwort.
+Nach der Anmeldung zeigt die Menüleiste nur **Mandanten**, **E-Mail**, **Backups**,
+**Footer** und **Über Fire Elite**. Jeder Bereich ist eine eigene Seite (`/admin`,
+`/admin/email`, `/admin/backups`, `/admin/footer`). Auf „Über Fire Elite“ prüfst du auf
+Updates und installierst sie, siehe [Aktualisieren](../sysadmin/aktualisieren.md). Im Profil gibt es Farbschema, Zwei-Faktor-Anmeldung und Passwort.
 
 !!! tip "Zwei-Faktor-Anmeldung"
     Der Elite-Admin kann Mandanten löschen und Backups zurückspielen. Schalte im Profil die

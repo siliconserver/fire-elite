@@ -33,14 +33,65 @@
       <span class="muted">GitHub gerade nicht erreichbar, unten steht der eingebaute Changelog.</span>
       {% endif %}
     </div>
+    {% if inst %}
+    {# Prüfen und Installieren nur für den Elite-Admin (Issue #77) #}
+    <div class="update-actions">
+      {% if inst.state in ("requested", "running") %}
+      <button type="button" class="btn" disabled>Update läuft …</button>
+      {% elif status.update_available and inst.updater %}
+      <form method="post" action="/admin/update/install"
+            onsubmit="return confirm('Version {{ status.latest }} jetzt installieren? Elite ist dabei kurz nicht erreichbar. Ein Backup vorher schadet nicht.');">
+        <button type="submit" class="btn">Update installieren</button>
+      </form>
+      {% else %}
+      <form method="post" action="/admin/update/check">
+        <button type="submit" class="btn-secondary">Auf Updates prüfen</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
   </div>
-  {% if status.update_available and user and user.elite %}
+
+  {% if inst %}
+  {% if inst.state in ("requested", "running") %}
+  <div class="alert alert-info" id="update-laeuft" data-version="{{ APP_VERSION }}">
+    {% if inst.state == "requested" and not inst.updater %}
+    Update angefordert, aber der Updater-Container antwortet nicht. Läuft er? (<code>docker compose ps</code>)
+    {% else %}
+    Update läuft{% if inst.since_text %} seit {{ inst.since_text }}{% endif %}: neues Image laden und Elite neu starten.
+    Die Seite lädt von selbst neu, sobald Elite wieder da ist.
+    {% endif %}
+  </div>
+  {% elif inst.state == "failed" %}
+  <div class="alert alert-error">
+    Das letzte Update{% if inst.since_text %} am {{ inst.since_text }}{% endif %} ist fehlgeschlagen.
+    {% if inst.log %}<details><summary>Ausgabe</summary><pre class="update-log">{{ inst.log }}</pre></details>
+    {% else %}Es kam kein Ergebnis zurück, Näheres zeigt <code>docker compose logs updater</code>.{% endif %}
+  </div>
+  {% elif inst.state == "ok" and inst.since_text %}
+  <p class="muted small">Letztes Update aus der App: {{ inst.since_text }}, erfolgreich.
+    {% if inst.log %}<details class="commits"><summary>Ausgabe</summary><pre class="update-log">{{ inst.log }}</pre></details>{% endif %}</p>
+  {% endif %}
+
+  {% if inst.pinned and status.update_available %}
+  <p class="muted small">In der <code>.env</code> steht eine feste Version (<code>ELITE_TAG={{ inst.pinned }}</code>).
+    Damit holt das Update nichts Neueres; dort erst auf {{ status.latest }} oder <code>latest</code> ändern.</p>
+  {% endif %}
+
+  {% if status.update_available and not inst.updater %}
   <div class="update-howto">
     <p>So aktualisierst du den Server, im Ordner mit der <code>docker-compose.yml</code>:</p>
     <pre><code>docker compose pull &amp;&amp; docker compose up -d</code></pre>
-    <p class="muted small">Ist in der <code>.env</code> eine feste Version bei <code>ELITE_TAG</code> eingetragen,
-      vorher dort auf {{ status.latest }} oder <code>latest</code> ändern. Vor größeren Updates lohnt sich ein Backup.</p>
+    <p class="muted small">Mit einem Klick aus der App geht es, wenn der Updater-Container läuft:
+      in der <code>.env</code> <code>COMPOSE_PROFILES=updater</code> eintragen und einmal
+      <code>docker compose up -d</code> ausführen.
+      <a href="/docs/sysadmin/aktualisieren/" target="_blank" rel="noopener">Anleitung</a>.
+      Vor größeren Updates lohnt sich ein Backup.</p>
   </div>
+  {% elif not inst.updater %}
+  <p class="muted small">Updates direkt aus der App installieren geht mit dem Updater-Container,
+    siehe <a href="/docs/sysadmin/aktualisieren/" target="_blank" rel="noopener">Aktualisieren</a>.</p>
+  {% endif %}
   {% endif %}
   <p class="muted small">Die Versionen werden höchstens alle 6 Stunden bei GitHub abgefragt.</p>
 
@@ -72,4 +123,24 @@
   <p>Kein Changelog vorhanden.</p>
   {% endfor %}
 </section>
+{% endblock %}
+{% block scripts %}
+{% if inst and inst.state in ("requested", "running") %}
+<script>
+// Während des Updates ist Elite kurz weg; sobald es wieder antwortet und
+// fertig ist (oder eine neue Version läuft), Seite neu laden.
+(function () {
+  var box = document.getElementById("update-laeuft");
+  var alt = box ? box.dataset.version : "";
+  setInterval(function () {
+    fetch("/admin/update/status", {cache: "no-store", credentials: "same-origin"})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (j && (j.version !== alt || (j.state !== "requested" && j.state !== "running"))) location.reload();
+      })
+      .catch(function () {});
+  }, 4000);
+})();
+</script>
+{% endif %}
 {% endblock %}

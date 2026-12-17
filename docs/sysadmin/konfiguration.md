@@ -20,6 +20,7 @@ Nach jeder Änderung: `docker compose up -d`.
 | Variable | Bedeutung |
 |---|---|
 | `ELITE_TAG` | Image-Version: `latest` (neuestes Release), `main` (Entwicklungsstand) oder fest, z.B. `1.22` |
+| `COMPOSE_PROFILES` | Optionale Container: `updater` (Updates aus der App, siehe [Aktualisieren](aktualisieren.md)), `signal`, oder beide: `updater,signal` |
 | `SECRET_KEY` | langer Zufallswert für die Sitzungs-Cookies, mindestens 32 Zeichen, z.B. `openssl rand -hex 32`. Wird er geändert, sind alle abgemeldet. Fehlt er, ist er zu kurz oder noch der Platzhalter aus der Vorlage, nimmt Elite bis zum nächsten Neustart einen zufälligen Schlüssel und warnt im Log und beim Elite-Admin. |
 | `COOKIE_SECURE` | `true` = Sitzungs-Cookie nur über HTTPS. Hinter einem Reverse-Proxy mit HTTPS unbedingt setzen; ohne HTTPS (nur im Heimnetz) leer lassen, sonst klappt die Anmeldung nicht. |
 | `FORWARDED_ALLOW_IPS` | Adressen des Reverse-Proxys, denen Elite die echte Besucher-IP aus `X-Forwarded-For` glaubt, z.B. `*` wenn Port 8086 nur für den Proxy erreichbar ist. Ohne Angabe steht im Log bei Fehlversuchen die Adresse des Proxys. |
