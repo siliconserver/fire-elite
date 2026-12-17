@@ -14,7 +14,7 @@ import qrcode.image.svg
 from typing import List
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, text
@@ -158,6 +158,12 @@ MESSAGES = {
     "phone_updated": "Handynummer wurde gespeichert.",
     "email_invalid": "E-Mail-Adresse ungültig.",
     "smtp_saved": "E-Mail-Server wurde gespeichert.",
+    "update_found": "Es gibt ein Update.",
+    "update_none": "Kein Update gefunden, Elite ist auf dem neuesten Stand.",
+    "update_check_error": "GitHub ist gerade nicht erreichbar, bitte später noch einmal prüfen.",
+    "update_requested": "Update angefordert. Elite startet gleich neu, die Seite lädt dann von selbst.",
+    "update_running": "Es läuft schon ein Update.",
+    "update_no_updater": "Der Updater-Container läuft nicht, das Update bitte auf dem Server starten.",
     "footer_saved": "Footer wurde gespeichert.",
     "telegram_connected": "Telegram ist verbunden.",
     "telegram_not_found": "Keine Start-Nachricht gefunden. Bitte zuerst den Link öffnen und im Bot auf „Start“ tippen.",
@@ -554,9 +560,14 @@ def about_page(request: Request, db: Session = Depends(get_db)):
         vt = updates.version_tuple(v["version"])
         v["installed"] = vt == installed
         v["newer"] = vt > installed
+    inst = None
+    if user and user.elite:
+        inst = updates.install_status()
+        if inst["since"]:
+            inst["since_text"] = datetime.fromtimestamp(inst["since"], crud.BERLIN).strftime("%d.%m.%Y %H:%M")
     return render(
         "about.html",
-        {"request": request, "user": user, "versions": versions, "status": st},
+        {"request": request, "user": user, "versions": versions, "status": st, "inst": inst},
     )
 
 
@@ -2450,41 +2461,73 @@ def settings_export_zip(request: Request, db: Session = Depends(get_db)):
 
 # ------------------------------------------- Elite-Admin: Mandanten (#27) --
 
-def _admin_redirect(msg: str, anchor: str = "mandanten"):
-    return RedirectResponse(f"/admin?msg={msg}#{anchor}", status_code=303)
+def _admin_redirect(msg: str, bereich: str = "mandanten"):
+    return RedirectResponse(f"{ADMIN_PFADE[bereich]}?msg={msg}", status_code=303)
 
 
-@app.get("/admin", response_class=HTMLResponse)
-def admin_page(request: Request, db: Session = Depends(get_db)):
+# Unterseiten der Elite-Verwaltung (Issue #77): Schlüssel, Titel, Pfad
+ADMIN_BEREICHE = (
+    ("mandanten", "Mandanten", "/admin"),
+    ("email", "E-Mail", "/admin/email"),
+    ("backups", "Backups", "/admin/backups"),
+    ("footer", "Footer", "/admin/footer"),
+)
+ADMIN_PFADE = {key: pfad for key, _, pfad in ADMIN_BEREICHE}
+templates.env.globals["ADMIN_BEREICHE"] = ADMIN_BEREICHE
+
+
+def _admin_page(request: Request, db: Session, bereich: str):
     user = current_user(request, db)
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_elite(user)
 
-    tenants = db.query(models.Tenant).order_by(models.Tenant.name).all()
-    # Nur Benutzername und Rolle der Mandanten-Benutzer, keine Einsatzdaten
-    users = (
-        db.query(models.User).execution_options(all_tenants=True)
-        .filter(models.User.tenant_id.isnot(None))
-        .order_by(models.User.username).all()
-    )
-    users_by_tenant = {}
-    for u in users:
-        users_by_tenant.setdefault(u.tenant_id, []).append(u)
-    return render(
-        "admin.html",
-        {
-            "request": request,
-            "user": user,
-            "tenants": tenants,
-            "users_by_tenant": users_by_tenant,
-            "settings": crud.get_settings(db),
-            "backups": backup.list_backups(),
-            "smtp": emailer.get_config(),
-            "tls_modes": emailer.TLS_MODES,
-            "secret_key_problem": security.SECRET_KEY_PROBLEM,
-        },
-    )
+    ctx = {
+        "request": request,
+        "user": user,
+        "bereich": bereich,
+        "titel": next(t for k, t, _ in ADMIN_BEREICHE if k == bereich),
+        "secret_key_problem": security.SECRET_KEY_PROBLEM,
+    }
+    if bereich == "mandanten":
+        tenants = db.query(models.Tenant).order_by(models.Tenant.name).all()
+        # Nur Benutzername und Rolle der Mandanten-Benutzer, keine Einsatzdaten
+        users = (
+            db.query(models.User).execution_options(all_tenants=True)
+            .filter(models.User.tenant_id.isnot(None))
+            .order_by(models.User.username).all()
+        )
+        users_by_tenant = {}
+        for u in users:
+            users_by_tenant.setdefault(u.tenant_id, []).append(u)
+        ctx.update(tenants=tenants, users_by_tenant=users_by_tenant)
+    elif bereich == "email":
+        ctx.update(settings=crud.get_settings(db), smtp=emailer.get_config(), tls_modes=emailer.TLS_MODES)
+    elif bereich == "backups":
+        ctx.update(settings=crud.get_settings(db), backups=backup.list_backups())
+    elif bereich == "footer":
+        ctx.update(settings=crud.get_settings(db))
+    return render("admin.html", ctx)
+
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin_page(request: Request, db: Session = Depends(get_db)):
+    return _admin_page(request, db, "mandanten")
+
+
+@app.get("/admin/email", response_class=HTMLResponse)
+def admin_email_page(request: Request, db: Session = Depends(get_db)):
+    return _admin_page(request, db, "email")
+
+
+@app.get("/admin/backups", response_class=HTMLResponse)
+def admin_backups_page(request: Request, db: Session = Depends(get_db)):
+    return _admin_page(request, db, "backups")
+
+
+@app.get("/admin/footer", response_class=HTMLResponse)
+def admin_footer_page(request: Request, db: Session = Depends(get_db)):
+    return _admin_page(request, db, "footer")
 
 
 @app.post("/admin/smtp")
@@ -2524,7 +2567,7 @@ def admin_smtp(
     elif smtp_password:
         settings.smtp_password = smtp_password
     db.commit()
-    return RedirectResponse("/admin?msg=smtp_saved#email", status_code=303)
+    return _admin_redirect("smtp_saved", "email")
 
 
 @app.post("/admin/footer")
@@ -2546,7 +2589,7 @@ def admin_footer(
     settings.footer_freitext = footer_freitext.strip() or None
     db.commit()
     rechtliches.cache_leeren()
-    return RedirectResponse("/admin?msg=footer_saved#footer", status_code=303)
+    return _admin_redirect("footer_saved", "footer")
 
 
 @app.post("/admin/smtp/test")
@@ -2558,7 +2601,7 @@ def admin_smtp_test(request: Request, to: str = Form(...), db: Session = Depends
     address = notifier.normalize_email(to)
     if not address:
         request.session["flash"] = "Testmail: Adresse ungültig."
-        return RedirectResponse("/admin#email", status_code=303)
+        return RedirectResponse("/admin/email", status_code=303)
     try:
         emailer.send_mail(address, "Fire Elite: Testmail",
                           "Diese Testmail zeigt, dass der E-Mail-Server richtig eingerichtet ist.",
@@ -2566,7 +2609,7 @@ def admin_smtp_test(request: Request, to: str = Form(...), db: Session = Depends
         request.session["flash"] = f"Testmail an {address} verschickt."
     except Exception as exc:
         request.session["flash"] = f"Testmail fehlgeschlagen: {exc}"
-    return RedirectResponse("/admin#email", status_code=303)
+    return RedirectResponse("/admin/email", status_code=303)
 
 
 @app.post("/admin/tenants/new")
@@ -2585,7 +2628,7 @@ def admin_tenant_new(
         crud.create_tenant(db, name, admin_username, admin_password)
     except ValueError as exc:
         request.session["flash"] = str(exc)
-        return RedirectResponse("/admin#mandanten", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     scheduler.reschedule(app.state.scheduler)
     return _admin_redirect("tenant_created")
 
@@ -2604,7 +2647,7 @@ def admin_tenant_rename(tenant_id: int, request: Request, name: str = Form(...),
     clash = db.query(models.Tenant).filter(models.Tenant.name == name, models.Tenant.id != tenant_id).first()
     if not name or clash:
         request.session["flash"] = f"Einen Mandanten „{name}“ gibt es schon." if clash else "Name fehlt."
-        return RedirectResponse("/admin#mandanten", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     tenant.name = name
     db.commit()
     return _admin_redirect("tenant_renamed")
@@ -2647,7 +2690,7 @@ def admin_user_username(user_id: int, request: Request, username: str = Form(...
     except ValueError as exc:
         db.rollback()
         request.session["flash"] = str(exc)
-        return RedirectResponse("/admin#mandanten", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     return _admin_redirect("username_updated")
 
 
@@ -2670,6 +2713,49 @@ def admin_user_password(user_id: int, request: Request, password: str = Form(...
     target.password_hash = auth.hash_password(password)
     db.commit()
     return _admin_redirect("password_reset")
+
+
+# ------------------------------- Elite-Admin: Update aus der App (#77) --
+
+@app.post("/admin/update/check")
+def admin_update_check(request: Request, db: Session = Depends(get_db)):
+    """„Auf Updates prüfen“ auf der Seite „Über Elite“."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_elite(user)
+    updates.check_now(APP_VERSION)
+    st = updates.status(APP_VERSION)
+    if st["error"] and not st["latest"]:
+        msg = "update_check_error"
+    elif st["update_available"]:
+        msg = "update_found"
+    else:
+        msg = "update_none"
+    return RedirectResponse(f"/about?msg={msg}#updates", status_code=303)
+
+
+@app.post("/admin/update/install")
+def admin_update_install(request: Request, db: Session = Depends(get_db)):
+    """„Update installieren“: Anforderung an den Updater-Container."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_elite(user)
+    st = updates.status(APP_VERSION)
+    if not st["update_available"]:
+        return RedirectResponse("/about?msg=update_none#updates", status_code=303)
+    msg = updates.request_install(st["latest"] or "")
+    return RedirectResponse(f"/about?msg={msg}#updates", status_code=303)
+
+
+@app.get("/admin/update/status")
+def admin_update_status(request: Request, db: Session = Depends(get_db)):
+    """Für die Seite „Über Elite“, solange ein Update läuft."""
+    user = current_user(request, db)
+    require_elite(user)
+    st = updates.install_status()
+    return JSONResponse({"state": st["state"], "version": APP_VERSION, "updater": st["updater"]})
 
 
 # ------------------------------------------ Elite-Admin: Backups (global) --

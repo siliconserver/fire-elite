@@ -29,10 +29,10 @@
   <div class="nav-brand">🚒 Fire Elite</div>
   <div class="nav-links">
     {% if user.elite %}
-    <a href="/admin#mandanten">Mandanten</a>
-    <a href="/admin#email">E-Mail</a>
-    <a href="/admin#backups">Backups</a>
-    <a href="/admin#footer">Footer</a>
+    {% for key, label, pfad in ADMIN_BEREICHE %}
+    <a href="{{ pfad }}">{{ label }}</a>
+    {% endfor %}
+    <a href="/about">Über Fire Elite</a>
     {% else %}
     <a href="/">Dashboard</a>
     <a href="/statistiken">Statistiken</a>
@@ -111,13 +111,16 @@ document.querySelectorAll(".nav-dropdown").forEach(function (dropdown) {
 });
 // Aktuellen Menüpunkt markieren (aria-current), das Design „Wache“ hebt ihn hervor
 (function () {
+  // längster passender Pfad gewinnt, sonst wäre auf /admin/email auch „Mandanten“ (/admin) markiert
   var here = location.pathname.replace(/\/+$/, "") || "/";
+  var best = null, bestLen = -1;
   document.querySelectorAll(".nav-links a").forEach(function (a) {
     var path = a.pathname.replace(/\/+$/, "") || "/";
     var hit = path === "/" ? here === "/" : (here === path || here.indexOf(path + "/") === 0);
     if (hit && a.hash) hit = location.hash ? location.hash === a.hash : a === a.parentNode.querySelector("a");
-    if (hit) a.setAttribute("aria-current", "page");
+    if (hit && path.length > bestLen) { best = a; bestLen = path.length; }
   });
+  if (best) best.setAttribute("aria-current", "page");
 })();
 // „Umbenennen“-Knopf: blendet das Formular mit dem neuen Namen ein und aus
 document.querySelectorAll("[data-rename]").forEach(function (btn) {

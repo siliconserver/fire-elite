@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Mandanten{% endblock %}
+{% block title %}{{ titel }}{% endblock %}
 {% block content %}
 <h1>Elite-Verwaltung</h1>
 
@@ -12,14 +12,20 @@
 </div>
 {% endif %}
 
-<div class="settings-nav">
-  <a href="#mandanten">Mandanten</a>
-  <a href="#neu">Neuer Mandant</a>
-  <a href="#email">E-Mail</a>
-  <a href="#backups">Backups</a>
-  <a href="#footer">Footer</a>
-</div>
+<nav class="settings-nav">
+  {% for key, label, pfad in ADMIN_BEREICHE %}
+  <a href="{{ pfad }}"{% if key == bereich %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<script>
+// Alte Lesezeichen wie /admin#email führen auf die neue Unterseite (Issue #77)
+(function () {
+  var ziel = {"#email": "/admin/email", "#backups": "/admin/backups", "#footer": "/admin/footer"}[location.hash];
+  if (ziel && location.pathname === "/admin") location.replace(ziel);
+})();
+</script>
 
+{% if bereich == "mandanten" %}
 <!-- ============ MANDANTEN ============ -->
 <section id="mandanten" class="panel full-panel">
   <h2>Mandanten <span class="count">{{ tenants|length }}</span></h2>
@@ -104,6 +110,7 @@
   </form>
 </section>
 
+{% elif bereich == "email" %}
 <!-- ============ E-MAIL (Issue #43) ============ -->
 <section id="email" class="panel full-panel">
   <h2>E-Mail-Server (SMTP)</h2>
@@ -154,6 +161,7 @@
   <p class="muted small">Das Passwort liegt in der Datenbank und damit auch im Backup.</p>
 </section>
 
+{% elif bereich == "backups" %}
 <!-- ============ BACKUPS ============ -->
 <section id="backups" class="panel full-panel">
   <h2>Backups</h2>
@@ -209,6 +217,7 @@
   </div>
 </section>
 
+{% elif bereich == "footer" %}
 <!-- ============ FOOTER (Issue #51) ============ -->
 <section id="footer" class="panel full-panel">
   <h2>Footer: Impressum, Datenschutz, Freitext</h2>
@@ -237,4 +246,5 @@
     </div>
   </form>
 </section>
+{% endif %}
 {% endblock %}

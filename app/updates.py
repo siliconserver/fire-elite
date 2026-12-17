@@ -129,3 +129,108 @@ def status(app_version: str) -> dict:
         "data": data,
         "repo": REPO,
     }
+
+
+# ------------------------------------- Update aus der App (Issue #77) --
+#
+# Die App selbst hat keinen Zugriff auf Docker. Sie legt nur eine Anforderung
+# in UPDATE_DIR (./data/update) ab. Der optionale Container „updater“ aus der
+# docker-compose.yml (Profil „updater“) schaut alle 5 Sekunden nach, schreibt
+# dabei einen Lebenszeichen-Zeitstempel und startet für das Update einen
+# eigenen kurzlebigen Container mit `docker compose pull && docker compose up -d`
+# im Projektordner. Dateien:
+#   alive     Zeitstempel des Updaters (Unix-Sekunden)
+#   request   Anforderung der App
+#   started   Zeitstempel, als der Updater das Update gestartet hat
+#   exitcode  Ergebnis des Updates (0 = erfolgreich)
+#   update.log  Ausgabe von pull und up
+
+UPDATE_DIR = os.environ.get("UPDATE_DIR", "/data/update")
+ALIVE_SECONDS = 30
+CHECK_MIN_SECONDS = 60
+# ELITE_TAG aus der .env: bei fester Version holt `docker compose pull` nichts Neueres
+ELITE_TAG = os.environ.get("ELITE_TAG", "").strip()
+
+
+def _path(name: str) -> str:
+    return os.path.join(UPDATE_DIR, name)
+
+
+def _read_int(name: str):
+    try:
+        with open(_path(name), encoding="utf-8") as f:
+            return int(f.read().strip().split()[0])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _mtime(name: str):
+    try:
+        return os.path.getmtime(_path(name))
+    except OSError:
+        return None
+
+
+def updater_aktiv(now: float = None) -> bool:
+    alive = _read_int("alive")
+    return alive is not None and abs((now or time.time()) - alive) < ALIVE_SECONDS
+
+
+def fest_eingestellte_version():
+    """ELITE_TAG, wenn dort eine feste Version steht (nicht latest/main)."""
+    return ELITE_TAG if ELITE_TAG and ELITE_TAG not in ("latest", "main") else None
+
+
+def install_status() -> dict:
+    """Zustand des Updates für die Seite „Über Elite“:
+    state None (nie gelaufen), requested, running, ok oder failed."""
+    now = time.time()
+    state, since = None, None
+    if os.path.exists(_path("request")):
+        state, since = "requested", _mtime("request")
+    elif os.path.exists(_path("exitcode")):
+        state = "ok" if _read_int("exitcode") == 0 else "failed"
+        since = _mtime("exitcode")
+    elif os.path.exists(_path("started")):
+        state, since = "running", _read_int("started") or _mtime("started")
+        if since and now - since > 1800:
+            state = "failed"  # nach 30 Minuten ohne Ergebnis gilt es als gescheitert
+    log = ""
+    if state in ("ok", "failed", "running"):
+        try:
+            with open(_path("update.log"), encoding="utf-8", errors="replace") as f:
+                log = "".join(f.readlines()[-40:]).strip()
+        except OSError:
+            pass
+    return {
+        "updater": updater_aktiv(now),
+        "state": state,
+        "since": since,
+        "log": log,
+        "pinned": fest_eingestellte_version(),
+    }
+
+
+def request_install(version: str = "") -> str:
+    """Fordert beim Updater ein Update an. Gibt eine Meldungs-Kennung zurück."""
+    if not updater_aktiv():
+        return "update_no_updater"
+    st = install_status()
+    if st["state"] in ("requested", "running"):
+        return "update_running"
+    os.makedirs(UPDATE_DIR, exist_ok=True)
+    tmp = _path("request.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(f"{int(time.time())} {version}\n")
+    os.replace(tmp, _path("request"))
+    logger.info("Update angefordert (neueste Version laut GitHub: %s)", version or "unbekannt")
+    return "update_requested"
+
+
+def check_now(app_version: str) -> bool:
+    """„Auf Updates prüfen“: fragt GitHub sofort, aber höchstens einmal pro Minute.
+    True, wenn wirklich abgefragt wurde."""
+    if time.time() - _cache["fetched_at"] < CHECK_MIN_SECONDS:
+        return False
+    refresh(app_version, force=True)
+    return True

@@ -219,6 +219,9 @@ DOKU_SEITEN = [
     ("/about", "benutzer/ueber-elite/"),
     ("/login", "benutzer/anmelden/"),
     ("/admin", "elite-admin/"),
+    ("/admin/email", "elite-admin/email/"),
+    ("/admin/backups", "elite-admin/backups/"),
+    ("/admin/footer", "elite-admin/footer/"),
 ]
 
 
