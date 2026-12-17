@@ -11,7 +11,7 @@
   <div class="hero-item"><span class="hero-value">{{ format_duration((uebung.ende - uebung.start).total_seconds()) }}</span><span class="label">Dauer</span></div>
   <div class="hero-item"><span class="hero-value">{{ wochentage[uebung.start.weekday()] }}</span><span class="label">{{ uebung.start.strftime("%d.%m.%Y") }}</span></div>
   <div class="hero-item"><span class="hero-value">{{ uebung.start.strftime("%H:%M") }}–{{ uebung.ende.strftime("%H:%M") }}</span><span class="label">Uhrzeit</span></div>
-  <div class="hero-item"><span class="hero-value">{{ uebung.funktion.value if uebung.funktion else "—" }}</span><span class="label">Funktion</span></div>
+  <div class="hero-item"><span class="hero-value">{{ uebung.funktion.name if uebung.funktion else "—" }}</span><span class="label">Funktion</span></div>
 </div>
 
 <section class="panel full-panel">

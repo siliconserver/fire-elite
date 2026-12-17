@@ -61,7 +61,7 @@
       <td class="hide-sm">{{ e.ende.strftime("%d.%m.%Y %H:%M") }}</td>
       <td class="wrap">{{ e.ort }}</td>
       <td class="hide-sm">{{ e.art.value }}</td>
-      <td class="hide-sm">{{ e.funktion.value }}</td>
+      <td class="hide-sm">{{ e.funktion.name }}</td>
       <td class="wrap hide-sm">{{ e.alarmierung }}</td>
       <td class="hide-sm">{{ e.einsatzmittel.name if e.einsatzmittel else "—" }}</td>
       <td class="hide-sm">{% if e.angeschnauft %}{{ e.agt.value if e.agt else "—" }}{% else %}—{% endif %}</td>

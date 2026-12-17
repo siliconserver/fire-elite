@@ -58,13 +58,14 @@ def get_settings(db: Session) -> "models.Settings":
 # ------------------------------------------------- Mandanten (Issue #27)
 
 def init_tenant(tenant_id: int, admin_email: str = None):
-    """Grundausstattung eines Mandanten: reserviertes Einsatzmittel und
-    Einstellungen. Wiederholbar (läuft bei jedem Start)."""
+    """Grundausstattung eines Mandanten: reserviertes Einsatzmittel, Funktionen
+    und Einstellungen. Wiederholbar (läuft bei jedem Start)."""
     import tenancy
 
     db = tenancy.tenant_session(tenant_id)
     try:
         bereitstellung_einsatzmittel_id(db)
+        ensure_funktionen(db)
         db.commit()
         settings = get_settings(db)
         if admin_email and not settings.admin_email:
@@ -154,7 +155,8 @@ def delete_tenant(tenant_id: int):
     db = tenancy.system_session()
     try:
         for model in (models.AtemschutzEintrag, models.AtemschutzPass, models.Einsatz,
-                      models.Einsatzmittel, models.Settings, models.User):
+                      models.Uebung, models.Einsatzmittel, models.Funktion, models.Settings,
+                      models.User):
             db.query(model).filter(model.tenant_id == tenant_id).delete(synchronize_session=False)
         db.query(models.Tenant).filter(models.Tenant.id == tenant_id).delete(synchronize_session=False)
         db.commit()
@@ -209,6 +211,34 @@ def einsatzmittel_usage_counts(db: Session) -> dict:
         .all()
     )
     return {k: v for k, v in rows if k is not None}
+
+
+def rename_einsatzmittel(db: Session, einsatzmittel_id: int, name: str):
+    """Fahrzeug umbenennen (Issue #73). Einsätze hängen an der Id und zeigen
+    danach den neuen Namen."""
+    em = db.query(models.Einsatzmittel).filter(models.Einsatzmittel.id == einsatzmittel_id).first()
+    if not em:
+        raise ValueError("Einsatzmittel nicht gefunden.")
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Name darf nicht leer sein.")
+    if len(name) > 64:
+        raise ValueError("Name darf höchstens 64 Zeichen lang sein.")
+    if em.name == models.BEREITSTELLUNG_EINSATZMITTEL:
+        raise ValueError(
+            f"Einsatzmittel „{em.name}“ ist reserviert und kann nicht umbenannt werden."
+        )
+    if name == em.name:
+        return em
+    if name == models.BEREITSTELLUNG_EINSATZMITTEL:
+        raise ValueError(f"Der Name „{name}“ ist reserviert.")
+    other = (db.query(models.Einsatzmittel)
+             .filter(models.Einsatzmittel.name == name, models.Einsatzmittel.id != em.id).first())
+    if other:
+        raise ValueError(f"Einsatzmittel „{name}“ existiert bereits.")
+    em.name = name
+    db.commit()
+    return em
 
 
 def delete_einsatzmittel(db: Session, einsatzmittel_id: int):
@@ -289,13 +319,151 @@ def move_einsatz_nummer(db: Session, einsatz: "models.Einsatz", nummer: int):
     db.flush()
 
 
-def normalize_einsatz_fields(funktion, eingesetzt, angeschnauft, agt):
-    """Erzwingt serverseitig dieselbe Feld-Logik wie im Formular-JS, damit
-    manipulierte Requests keine inkonsistenten Zustände erzeugen können."""
-    if not eingesetzt:
-        funktion = models.Funktion.in_bereitstellung
+# ------------------------------------------------- Funktionen (Issue #72)
 
-    if funktion != models.Funktion.agt:
+FUNKTION_NAME_MAX = 64
+
+
+def ensure_funktionen(db: Session):
+    """Neuer Mandant: Standardfunktionen anlegen. Danach nur noch sicherstellen,
+    dass AGT und „In Bereitstellung“ da sind; gelöschte eigene oder
+    Standardfunktionen kommen nicht wieder."""
+    rows = db.query(models.Funktion).all()
+    if not rows:
+        for pos, (name, kennung) in enumerate(models.STANDARD_FUNKTIONEN, start=1):
+            db.add(models.Funktion(name=name, kennung=kennung, position=pos))
+        db.flush()
+        return
+    kennungen = {r.kennung for r in rows}
+    by_name = {r.name: r for r in rows}
+    for pos, (name, kennung) in enumerate(models.STANDARD_FUNKTIONEN, start=1):
+        if kennung and kennung not in kennungen:
+            vorhanden = by_name.get(name)
+            if vorhanden and not vorhanden.kennung:
+                vorhanden.kennung = kennung
+            else:
+                db.add(models.Funktion(name=name if not vorhanden else f"{name} ({kennung})",
+                                       kennung=kennung, position=pos))
+    db.flush()
+
+
+def list_funktionen(db: Session, mit_bereitstellung: bool = True):
+    q = db.query(models.Funktion).order_by(models.Funktion.position, models.Funktion.name)
+    rows = q.all()
+    if not rows and db.info.get("tenant_id") is not None:
+        ensure_funktionen(db)
+        rows = q.all()
+    if not mit_bereitstellung:
+        rows = [r for r in rows if not r.is_bereitstellung]
+    return rows
+
+
+def funktion_by_kennung(db: Session, kennung: str) -> "models.Funktion":
+    f = db.query(models.Funktion).filter(models.Funktion.kennung == kennung).first()
+    if f is None and db.info.get("tenant_id") is not None:
+        ensure_funktionen(db)
+        f = db.query(models.Funktion).filter(models.Funktion.kennung == kennung).first()
+    return f
+
+
+def funktion_by_name(db: Session, name: str):
+    """Funktion zum Namen aus Formular, Filter oder Import; ohne Rücksicht auf
+    Groß-/Kleinschreibung, wenn es keinen genauen Treffer gibt."""
+    name = (name or "").strip()
+    if not name:
+        return None
+    rows = list_funktionen(db)
+    for f in rows:
+        if f.name == name:
+            return f
+    for f in rows:
+        if f.name.lower() == name.lower():
+            return f
+    return None
+
+
+def funktion_usage_counts(db: Session) -> dict:
+    """{funktion_id: (Einsätze, Übungen)}"""
+    counts = {}
+    for model, idx in ((models.Einsatz, 0), (models.Uebung, 1)):
+        rows = (db.query(model.funktion_id, func.count(model.id))
+                .filter(model.funktion_id.isnot(None))
+                .group_by(model.funktion_id).all())
+        for fid, n in rows:
+            c = counts.setdefault(fid, [0, 0])
+            c[idx] = n
+    return {k: tuple(v) for k, v in counts.items()}
+
+
+def _check_funktion_name(db: Session, name: str, ausser_id=None) -> str:
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Name darf nicht leer sein.")
+    if len(name) > FUNKTION_NAME_MAX:
+        raise ValueError(f"Name darf höchstens {FUNKTION_NAME_MAX} Zeichen lang sein.")
+    for f in list_funktionen(db):
+        if f.id != ausser_id and f.name.lower() == name.lower():
+            raise ValueError(f"Funktion „{f.name}“ gibt es schon.")
+    return name
+
+
+def create_funktion(db: Session, name: str) -> "models.Funktion":
+    name = _check_funktion_name(db, name)
+    pos = (db.query(func.max(models.Funktion.position)).scalar() or 0) + 1
+    f = models.Funktion(name=name, position=pos)
+    db.add(f)
+    db.commit()
+    return f
+
+
+def get_or_create_funktion(db: Session, name: str):
+    """Für Importe: unbekannte Funktionen werden angelegt, None bei leerem Namen."""
+    f = funktion_by_name(db, name)
+    if f or not (name or "").strip():
+        return f
+    name = name.strip()[:FUNKTION_NAME_MAX]
+    pos = (db.query(func.max(models.Funktion.position)).scalar() or 0) + 1
+    f = models.Funktion(name=name, position=pos)
+    db.add(f)
+    db.flush()
+    return f
+
+
+def rename_funktion(db: Session, funktion_id: int, name: str) -> "models.Funktion":
+    f = db.query(models.Funktion).filter(models.Funktion.id == funktion_id).first()
+    if not f:
+        raise ValueError("Funktion nicht gefunden.")
+    f.name = _check_funktion_name(db, name, ausser_id=f.id)
+    db.commit()
+    return f
+
+
+def delete_funktion(db: Session, funktion_id: int):
+    f = db.query(models.Funktion).filter(models.Funktion.id == funktion_id).first()
+    if not f:
+        raise ValueError("Funktion nicht gefunden.")
+    if f.kennung:
+        raise ValueError(f"Funktion „{f.name}“ wird von Elite gebraucht und kann nur umbenannt werden.")
+    einsaetze, uebungen = funktion_usage_counts(db).get(f.id, (0, 0))
+    if einsaetze or uebungen:
+        raise ValueError(
+            f"Funktion „{f.name}“ steht noch in {einsaetze} Einsatz/Einsätzen und "
+            f"{uebungen} Übung(en) und kann nicht gelöscht werden."
+        )
+    db.delete(f)
+    db.commit()
+
+
+def normalize_einsatz_fields(db: Session, funktion, eingesetzt, angeschnauft, agt):
+    """Erzwingt serverseitig dieselbe Feld-Logik wie im Formular-JS, damit
+    manipulierte Requests keine inkonsistenten Zustände erzeugen können.
+    funktion ist eine models.Funktion (oder None, dann TM bzw. die erste)."""
+    if not eingesetzt:
+        funktion = funktion_by_kennung(db, models.FUNKTION_BEREITSTELLUNG)
+    elif funktion is None or funktion.is_bereitstellung:
+        funktion = list_funktionen(db, mit_bereitstellung=False)[0]
+
+    if not funktion.is_agt:
         angeschnauft = None
         agt = None
     else:
@@ -309,7 +477,7 @@ def normalize_einsatz_fields(funktion, eingesetzt, angeschnauft, agt):
 def create_einsatz(db: Session, *, nummer, start, ende, ort, art, funktion, eingesetzt,
                     alarmierung, bemerkungen, einsatzmittel_id, angeschnauft, agt,
                     agt_dauer_min=None, adresse=None, lat=None, lon=None) -> "models.Einsatz":
-    funktion, angeschnauft, agt = normalize_einsatz_fields(funktion, eingesetzt, angeschnauft, agt)
+    funktion, angeschnauft, agt = normalize_einsatz_fields(db, funktion, eingesetzt, angeschnauft, agt)
     if not eingesetzt:
         einsatzmittel_id = bereitstellung_einsatzmittel_id(db)
 
@@ -345,7 +513,7 @@ def update_einsatz(db: Session, einsatz: "models.Einsatz", *, nummer, start, end
                     funktion, eingesetzt, alarmierung, bemerkungen, einsatzmittel_id,
                     angeschnauft, agt, agt_dauer_min=None, adresse=None, lat=None,
                     lon=None) -> "models.Einsatz":
-    funktion, angeschnauft, agt = normalize_einsatz_fields(funktion, eingesetzt, angeschnauft, agt)
+    funktion, angeschnauft, agt = normalize_einsatz_fields(db, funktion, eingesetzt, angeschnauft, agt)
     if not eingesetzt:
         einsatzmittel_id = bereitstellung_einsatzmittel_id(db)
 
@@ -492,7 +660,7 @@ def get_dashboard_stats(db: Session, start, end) -> dict:
             result.append({"label": label, "count": cnt, "pct": pct})
         return result
 
-    agt_rows = [r for r in rows if r.funktion == models.Funktion.agt]
+    agt_rows = [r for r in rows if r.funktion.is_agt]
     angeschnauft_rows = [r for r in rows if r.angeschnauft]
 
     month_counter = Counter()
@@ -510,7 +678,7 @@ def get_dashboard_stats(db: Session, start, end) -> dict:
         "avg_hours": avg_hours,
         "eingesetzt": dist(rows, lambda r: "Ja" if r.eingesetzt else "Nein"),
         "art": dist(rows, lambda r: r.art.value),
-        "funktion": dist(rows, lambda r: r.funktion.value),
+        "funktion": dist(rows, lambda r: r.funktion.name),
         "einsatzmittel": dist(rows, lambda r: r.einsatzmittel.name if r.einsatzmittel else "—"),
         "ort": dist(rows, lambda r: r.ort),
         "alarmierung": dist(rows, lambda r: r.alarmierung),

@@ -194,12 +194,10 @@ def match_art(value):
     return None
 
 
-def _match_funktion(value):
-    s = str(value or "").strip().upper()
-    for f in models.Funktion:
-        if f != models.Funktion.in_bereitstellung and s == f.value.upper():
-            return f.value
-    return ""
+def _match_funktion(db, value):
+    """Name einer eingestellten Funktion (Issue #72), unbekannte bleiben leer."""
+    f = crud.funktion_by_name(db, str(value or ""))
+    return f.name if f and not f.is_bereitstellung else ""
 
 
 def _match_agt(value):
@@ -295,12 +293,13 @@ def parse_file(db, filename: str, raw: bytes) -> dict:
         art_raw = _text(_cell(r, index, "art"))
         art = match_art(art_raw)
 
-        funktion = _match_funktion(_cell(r, index, "funktion"))
+        funktion = _match_funktion(db, _cell(r, index, "funktion"))
         angeschnauft = _truthy(_cell(r, index, "angeschnauft"))
         agt = _match_agt(_cell(r, index, "agt"))
         dauer = _minutes(_cell(r, index, "agt_dauer_min"))
         if "pa" in index and _truthy(_cell(r, index, "pa")):  # Arigon: unter PA
-            angeschnauft, agt, funktion = True, agt or "PA", funktion or "AGT"
+            agt_name = crud.funktion_by_kennung(db, models.FUNKTION_AGT).name
+            angeschnauft, agt, funktion = True, agt or "PA", funktion or agt_name
 
         row = {
             "zeile": n,
@@ -380,7 +379,9 @@ def import_rows(db, rows: list) -> int:
             continue
         start = datetime.strptime(row["start"], "%Y-%m-%dT%H:%M").replace(tzinfo=BERLIN)
         ende = datetime.strptime(row["ende"], "%Y-%m-%dT%H:%M").replace(tzinfo=BERLIN)
-        funktion = row["funktion"] if row["funktion"] in {f.value for f in models.Funktion} else None
+        funktion = crud.funktion_by_name(db, row["funktion"])
+        if funktion and funktion.is_bereitstellung:
+            funktion = None
         angeschnauft = row["angeschnauft"]
         dauer = None
         if angeschnauft and row["agt_dauer_min"].isdigit():
@@ -391,7 +392,7 @@ def import_rows(db, rows: list) -> int:
             thema=row["thema"] or "Übung",
             art=row["art"],
             ort=row["ort"] or None,
-            funktion=models.Funktion(funktion) if funktion else None,
+            funktion=funktion,
             angeschnauft=angeschnauft,
             agt=models.AgtGeraet(row["agt"]) if angeschnauft and row["agt"] in {g.value for g in models.AgtGeraet} else None,
             agt_dauer_min=dauer,

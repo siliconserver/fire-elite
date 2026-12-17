@@ -124,6 +124,10 @@ MESSAGES = {
     "bild_deleted": "Bild wurde gelöscht.",
     "fahrzeug_created": "Einsatzmittel wurde angelegt.",
     "fahrzeug_deleted": "Einsatzmittel wurde gelöscht.",
+    "fahrzeug_renamed": "Einsatzmittel wurde umbenannt.",
+    "funktion_created": "Funktion wurde angelegt.",
+    "funktion_renamed": "Funktion wurde umbenannt.",
+    "funktion_deleted": "Funktion wurde gelöscht.",
     "schedule_ok": "Zeitplan gespeichert.",
     "email_ok": "E-Mail-Einstellungen gespeichert.",
     "weekly_ok": "Wochenreport wurde verschickt.",
@@ -961,7 +965,7 @@ def _einsatz_form_context(request: Request, user, db: Session, einsatz=None):
         "bereitstellung_name": models.BEREITSTELLUNG_EINSATZMITTEL,
         "alarmierungen": crud.distinct_alarmierungen(db),
         "art_options": list(models.Art),
-        "funktion_options": list(models.Funktion),
+        "funktion_options": crud.list_funktionen(db),
         "agt_options": list(models.AgtGeraet),
     }
 
@@ -978,7 +982,7 @@ def einsaetze_list(request: Request, db: Session = Depends(get_db)):
         "gesamt": db.query(func.count(models.Einsatz.id)).scalar() if f.aktiv else len(einsaetze),
         "jahre": suche.jahre(db, models.Einsatz.start),
         "arten": [a.value for a in models.Art],
-        "funktionen": [x.value for x in models.Funktion],
+        "funktionen": [x.name for x in crud.list_funktionen(db)],
         "fahrzeuge": db.query(models.Einsatzmittel).order_by(models.Einsatzmittel.name).all(),
     })
 
@@ -1029,6 +1033,8 @@ async def einsaetze_import(request: Request, file: UploadFile = File(...), db: S
     msg = f"{result['imported']} Einsätze importiert."
     if result["created_einsatzmittel"]:
         msg += f" Neue Einsatzmittel angelegt: {', '.join(result['created_einsatzmittel'])}."
+    if result.get("created_funktionen"):
+        msg += f" Neue Funktionen angelegt: {', '.join(result['created_funktionen'])}."
     request.session["flash"] = msg
     return RedirectResponse("/einsaetze", status_code=303)
 
@@ -1075,7 +1081,7 @@ def einsatz_new(
         ende=_parse_local_dt(ende),
         ort=ort.strip(),
         art=models.Art(art),
-        funktion=models.Funktion(funktion),
+        funktion=crud.funktion_by_name(db, funktion),
         eingesetzt=bool(eingesetzt),
         alarmierung=alarmierung.strip(),
         bemerkungen=bemerkungen,
@@ -1227,7 +1233,7 @@ def einsatz_edit(
         ende=_parse_local_dt(ende),
         ort=ort.strip(),
         art=models.Art(art),
-        funktion=models.Funktion(funktion),
+        funktion=crud.funktion_by_name(db, funktion),
         eingesetzt=bool(eingesetzt),
         alarmierung=alarmierung.strip(),
         bemerkungen=bemerkungen,
@@ -1371,24 +1377,25 @@ def _uebung_or_404(db: Session, uebung_id: int):
     return u
 
 
-def _uebung_form_context(request: Request, user, uebung=None):
+def _uebung_form_context(request: Request, user, db: Session, uebung=None):
     return {
         "request": request,
         "user": user,
         "uebung": uebung,
         "arten": models.UEBUNG_ARTEN,
-        "funktion_options": [f for f in models.Funktion if f != models.Funktion.in_bereitstellung],
+        "funktion_options": crud.list_funktionen(db, mit_bereitstellung=False),
         "agt_options": list(models.AgtGeraet),
     }
 
 
-def _apply_uebung_form(u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung):
+def _apply_uebung_form(db, u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung):
     u.start = _parse_local_dt(start)
     u.ende = max(_parse_local_dt(ende), u.start)
     u.thema = thema.strip()[:255] or "Übung"
     u.art = art if art in models.UEBUNG_ARTEN else "sonstiges"
     u.ort = ort.strip()[:255] or None
-    u.funktion = models.Funktion(funktion) if funktion in {f.value for f in models.Funktion} else None
+    f = crud.funktion_by_name(db, funktion)
+    u.funktion = f if f and not f.is_bereitstellung else None
     u.angeschnauft = bool(angeschnauft)
     u.agt = models.AgtGeraet(agt) if u.angeschnauft and agt in {g.value for g in models.AgtGeraet} else None
     u.agt_dauer_min = _parse_minutes(agt_dauer_min) if u.angeschnauft else None
@@ -1408,7 +1415,7 @@ def uebungen_list(request: Request, db: Session = Depends(get_db)):
         "gesamt": db.query(func.count(models.Uebung.id)).scalar() if f.aktiv else len(rows),
         "jahre": suche.jahre(db, models.Uebung.start),
         "arten": models.UEBUNG_ARTEN,
-        "funktionen": [x.value for x in models.Funktion],
+        "funktionen": [x.name for x in crud.list_funktionen(db, mit_bereitstellung=False)],
     })
 
 
@@ -1492,7 +1499,7 @@ def uebung_new_form(request: Request, db: Session = Depends(get_db)):
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
-    return render("uebung_form.html", _uebung_form_context(request, user))
+    return render("uebung_form.html", _uebung_form_context(request, user, db))
 
 
 @app.post("/uebungen/new")
@@ -1515,7 +1522,7 @@ def uebung_new(
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
     u = models.Uebung()
-    _apply_uebung_form(u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung)
+    _apply_uebung_form(db, u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung)
     db.add(u)
     db.commit()
     return RedirectResponse(f"/uebungen/{u.id}?msg=uebung_created", status_code=303)
@@ -1546,7 +1553,7 @@ def uebung_edit_form(uebung_id: int, request: Request, db: Session = Depends(get
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
     return render(
-        "uebung_form.html", _uebung_form_context(request, user, _uebung_or_404(db, uebung_id))
+        "uebung_form.html", _uebung_form_context(request, user, db, _uebung_or_404(db, uebung_id))
     )
 
 
@@ -1571,7 +1578,7 @@ def uebung_edit(
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
     u = _uebung_or_404(db, uebung_id)
-    _apply_uebung_form(u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung)
+    _apply_uebung_form(db, u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung)
     db.commit()
     return RedirectResponse(f"/uebungen/{u.id}?msg=uebung_updated", status_code=303)
 
@@ -2042,7 +2049,8 @@ def fahrzeuge_list(request: Request, db: Session = Depends(get_db)):
     counts = crud.einsatzmittel_usage_counts(db)
     return render(
         "fahrzeuge_list.html",
-        {"request": request, "user": user, "fahrzeuge": fahrzeuge, "counts": counts},
+        {"request": request, "user": user, "fahrzeuge": fahrzeuge, "counts": counts,
+         "bereitstellung_name": models.BEREITSTELLUNG_EINSATZMITTEL},
     )
 
 
@@ -2060,6 +2068,22 @@ def fahrzeug_new(request: Request, name: str = Form(...), db: Session = Depends(
     return RedirectResponse("/fahrzeuge?msg=fahrzeug_created", status_code=303)
 
 
+@app.post("/fahrzeuge/{einsatzmittel_id}/rename")
+def fahrzeug_rename(einsatzmittel_id: int, request: Request, name: str = Form(...),
+                    db: Session = Depends(get_db)):
+    """Fahrzeug umbenennen (Issue #73)."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    try:
+        crud.rename_einsatzmittel(db, einsatzmittel_id, name)
+    except ValueError as exc:
+        request.session["flash"] = str(exc)
+        return RedirectResponse("/fahrzeuge", status_code=303)
+    return RedirectResponse("/fahrzeuge?msg=fahrzeug_renamed", status_code=303)
+
+
 @app.post("/fahrzeuge/{einsatzmittel_id}/delete")
 def fahrzeug_delete(einsatzmittel_id: int, request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
@@ -2072,6 +2096,40 @@ def fahrzeug_delete(einsatzmittel_id: int, request: Request, db: Session = Depen
         request.session["flash"] = str(exc)
         return RedirectResponse("/fahrzeuge", status_code=303)
     return RedirectResponse("/fahrzeuge?msg=fahrzeug_deleted", status_code=303)
+
+
+# ------------------------------------------------ Funktionen (Issue #72) ----
+
+def _funktion_aktion(request: Request, db: Session, aktion, msg: str):
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    try:
+        aktion()
+    except ValueError as exc:
+        db.rollback()
+        request.session["flash"] = str(exc)
+        return RedirectResponse("/settings#funktionen", status_code=303)
+    return RedirectResponse(f"/settings?msg={msg}#funktionen", status_code=303)
+
+
+@app.post("/settings/funktionen/new")
+def funktion_new(request: Request, name: str = Form(...), db: Session = Depends(get_db)):
+    return _funktion_aktion(request, db, lambda: crud.create_funktion(db, name), "funktion_created")
+
+
+@app.post("/settings/funktionen/{funktion_id}/rename")
+def funktion_rename(funktion_id: int, request: Request, name: str = Form(...),
+                    db: Session = Depends(get_db)):
+    return _funktion_aktion(request, db, lambda: crud.rename_funktion(db, funktion_id, name),
+                            "funktion_renamed")
+
+
+@app.post("/settings/funktionen/{funktion_id}/delete")
+def funktion_delete(funktion_id: int, request: Request, db: Session = Depends(get_db)):
+    return _funktion_aktion(request, db, lambda: crud.delete_funktion(db, funktion_id),
+                            "funktion_deleted")
 
 
 # ----------------------------------------------------------- Settings ----
@@ -2097,6 +2155,8 @@ def settings_page(request: Request, db: Session = Depends(get_db)):
             "weekdays": crud.WEEKDAYS,
             "channels": notifier.CHANNELS.values(),
             "bundeslaender": personalakte.BUNDESLAENDER,
+            "funktionen": crud.list_funktionen(db),
+            "funktion_counts": crud.funktion_usage_counts(db),
         },
     )
 

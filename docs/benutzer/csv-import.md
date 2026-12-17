@@ -9,7 +9,7 @@ nummer,start,ende,ort,art,funktion,eingesetzt,alarmierung,bemerkungen,einsatzmit
 
 - `start` und `ende` mit Zeitzone, z.B. `2021-05-22 13:05:00+02`
 - `art`: `TH`, `Brand`, `Dienstleistung` oder `Gefahrstoffe`
-- `funktion`: `TM`, `AGT`, `MA`, `FEZ`, `GF`, `EL` oder `In Bereitstellung`
+- `funktion`: Name einer Funktion aus [Einstellungen → Funktionen](einstellungen.md#funktionen), z. B. `TM`, `AGT`, `MA` oder `In Bereitstellung`; unbekannte Funktionen werden angelegt
 - `eingesetzt` und `angeschnauft`: `true` oder `false` (`angeschnauft` darf leer sein)
 - `agt`: `PA`, `Filter`, `CSA` oder leer
 - Fahrzeuge, die es noch nicht gibt, werden automatisch angelegt.

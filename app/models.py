@@ -77,14 +77,45 @@ class Art(str, enum.Enum):
     gefahrstoffe = "Gefahrstoffe"
 
 
-class Funktion(str, enum.Enum):
-    tm = "TM"
-    agt = "AGT"
-    ma = "MA"
-    fez = "FEZ"
-    gf = "GF"
-    el = "EL"
-    in_bereitstellung = "In Bereitstellung"
+# Funktionen im Einsatz und in der Übung sind seit 1.36 je Mandant einstellbar
+# (Issue #72, Tabelle funktionen). Zwei davon steuern Logik und tragen deshalb
+# eine feste Kennung: „AGT“ (Atemschutzpass, Zeit unter Atemschutz) und „In
+# Bereitstellung“ (Einsatz ohne eingesetzt). Sie lassen sich umbenennen, aber
+# nicht löschen.
+FUNKTION_AGT = "agt"
+FUNKTION_BEREITSTELLUNG = "bereitstellung"
+# Grundausstattung eines neuen Mandanten, in dieser Reihenfolge
+STANDARD_FUNKTIONEN = (
+    ("TM", None),
+    ("AGT", FUNKTION_AGT),
+    ("MA", None),
+    ("FEZ", None),
+    ("GF", None),
+    ("EL", None),
+    ("In Bereitstellung", FUNKTION_BEREITSTELLUNG),
+)
+
+
+class Funktion(Base):
+    __tablename__ = "funktionen"
+    __table_args__ = (UniqueConstraint("tenant_id", "name", name="uq_funktionen_tenant_name"),)
+
+    id = Column(Integer, primary_key=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(64), nullable=False)
+    # FUNKTION_AGT, FUNKTION_BEREITSTELLUNG oder leer (eigene Funktion)
+    kennung = Column(String(16), nullable=True)
+    # Reihenfolge in den Auswahllisten
+    position = Column(Integer, nullable=False, default=0, server_default="0")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    @property
+    def is_agt(self):
+        return self.kennung == FUNKTION_AGT
+
+    @property
+    def is_bereitstellung(self):
+        return self.kennung == FUNKTION_BEREITSTELLUNG
 
 
 # Reserviertes Einsatzmittel für Einsätze mit eingesetzt == False. Wird beim
@@ -134,7 +165,8 @@ class Einsatz(Base):
     lat = Column(Float, nullable=True)
     lon = Column(Float, nullable=True)
     art = Column(Enum(Art), nullable=False)
-    funktion = Column(Enum(Funktion), nullable=False)
+    funktion_id = Column(Integer, ForeignKey("funktionen.id", ondelete="RESTRICT"), nullable=False)
+    funktion = relationship("Funktion", lazy="joined")
     eingesetzt = Column(Boolean, nullable=False, default=True)
     alarmierung = Column(String(255), nullable=False)
     bemerkungen = Column(Text, nullable=True)
@@ -144,7 +176,7 @@ class Einsatz(Base):
     )
     einsatzmittel = relationship("Einsatzmittel", back_populates="einsaetze")
 
-    # nur befüllt, wenn funktion == AGT
+    # nur befüllt, wenn die Funktion AGT ist
     angeschnauft = Column(Boolean, nullable=True)
     # nur befüllt, wenn angeschnauft == True
     agt = Column(Enum(AgtGeraet), nullable=True)
@@ -349,7 +381,8 @@ class Uebung(Base):
     thema = Column(String(255), nullable=False)
     art = Column(String(32), nullable=False, default="uebungsdienst")
     ort = Column(String(255), nullable=True)
-    funktion = Column(Enum(Funktion), nullable=True)
+    funktion_id = Column(Integer, ForeignKey("funktionen.id", ondelete="RESTRICT"), nullable=True)
+    funktion = relationship("Funktion", lazy="joined")
     angeschnauft = Column(Boolean, nullable=False, default=False)
     agt = Column(Enum(AgtGeraet), nullable=True)
     agt_dauer_min = Column(Integer, nullable=True)
@@ -368,4 +401,4 @@ class Uebung(Base):
 
     @property
     def zaehlt_atemschutz(self):
-        return self.funktion == Funktion.agt and self.angeschnauft
+        return bool(self.funktion and self.funktion.is_agt and self.angeschnauft)

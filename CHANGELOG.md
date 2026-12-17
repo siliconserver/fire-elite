@@ -3,6 +3,14 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.36 (2026-12-17)
+- Einstellungen: Neuer Bereich „Funktionen“ (Issue #72); eigene Funktionen für Einsätze und Übungen anlegen, z. B. Melder oder Maschinist, und vorhandene umbenennen
+- Funktionen lassen sich nur löschen, solange kein Einsatz und keine Übung sie hat; die Tabelle zeigt, wie oft jede Funktion vorkommt
+- AGT und „In Bereitstellung“ lassen sich umbenennen, aber nicht löschen; Atemschutzpass und Zeit unter Atemschutz zählen auch nach dem Umbenennen richtig
+- CSV-Import der Einsätze legt unbekannte Funktionen an, der Übungen-Import erkennt eigene Funktionen
+- Fahrzeuge: Einsatzmittel lassen sich umbenennen (Issue #73), alle Einsätze zeigen danach den neuen Namen; Löschen geht wie bisher nur ohne Einsätze, der Knopf erscheint auch nur dann
+- Datenbank: Revision 0003 übernimmt die bisherigen festen Funktionen in die neue Tabelle, an Einsätzen und Übungen ändert sich nichts
+
 ## 1.35 (2026-12-08)
 - Statistiken: Neuer Abschnitt „Zeit unter Atemschutz“ mit der Gesamtzeit im gewählten Zeitraum, Anzahl, Durchschnitt und dem längsten Einsatz unter Atemschutz
 - Filter nach Gerät: Alle, PA (Pressluftatmer), Filter und CSA (Chemikalienschutzanzug), jeweils mit der Zeit des Geräts; der Filter bleibt beim Wechsel von Zeitraum und Auswertung erhalten

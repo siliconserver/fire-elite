@@ -92,6 +92,7 @@ def import_csv(db, raw_bytes: bytes) -> dict:
 
     existing_names = {em.name for em in db.query(models.Einsatzmittel.name).all()}
     created_vehicle_names = set()
+    created_funktion_names = set()
     seen_nummern = set()
     imported = 0
 
@@ -115,7 +116,14 @@ def import_csv(db, raw_bytes: bytes) -> dict:
 
             art = _parse_enum(row["art"], models.Art, "art", i)
             eingesetzt = _parse_bool(row["eingesetzt"], "eingesetzt", i)
-            funktion = _parse_enum(row["funktion"], models.Funktion, "funktion", i)
+            funktion_name = (row["funktion"] or "").strip()
+            if not funktion_name:
+                raise CsvImportError(f'Zeile {i}: Feld "funktion" darf nicht leer sein.')
+            # unbekannte Funktionen werden wie Fahrzeuge angelegt (Issue #72)
+            funktion = crud.funktion_by_name(db, funktion_name)
+            if funktion is None:
+                funktion = crud.get_or_create_funktion(db, funktion_name)
+                created_funktion_names.add(funktion.name)
 
             alarmierung = (row["alarmierung"] or "").strip()
             if not alarmierung:
@@ -144,7 +152,7 @@ def import_csv(db, raw_bytes: bytes) -> dict:
             einsatzmittel = crud.get_or_create_einsatzmittel(db, einsatzmittel_name)
 
             funktion, angeschnauft, agt = crud.normalize_einsatz_fields(
-                funktion, eingesetzt, angeschnauft, agt
+                db, funktion, eingesetzt, angeschnauft, agt
             )
 
             db.add(
@@ -174,7 +182,8 @@ def import_csv(db, raw_bytes: bytes) -> dict:
         raise
 
     db.commit()
-    return {"imported": imported, "created_einsatzmittel": sorted(created_vehicle_names)}
+    return {"imported": imported, "created_einsatzmittel": sorted(created_vehicle_names),
+            "created_funktionen": sorted(created_funktion_names)}
 
 
 def export_csv(rows) -> str:
@@ -194,7 +203,7 @@ def export_csv(rows) -> str:
             r.ende.astimezone(crud.BERLIN).isoformat(),
             r.ort,
             r.art.value,
-            r.funktion.value,
+            r.funktion.name,
             b(r.eingesetzt),
             r.alarmierung,
             r.bemerkungen or "",
@@ -226,7 +235,7 @@ def export_uebungen_csv(rows) -> str:
             r.thema,
             r.art_label,
             r.ort or "",
-            r.funktion.value if r.funktion else "",
+            r.funktion.name if r.funktion else "",
             "true" if r.angeschnauft else "false",
             r.agt.value if r.agt else "",
             r.agt_dauer_min or "",

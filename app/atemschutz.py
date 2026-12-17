@@ -61,7 +61,7 @@ def get_pass(db) -> "models.AtemschutzPass":
 def realeinsaetze(db):
     return (
         db.query(models.Einsatz)
-        .filter(models.Einsatz.funktion == models.Funktion.agt, models.Einsatz.angeschnauft.is_(True))
+        .filter(models.Einsatz.funktion.has(kennung=models.FUNKTION_AGT), models.Einsatz.angeschnauft.is_(True))
         .order_by(models.Einsatz.start.desc())
         .all()
     )
@@ -86,7 +86,7 @@ def eintraege(db) -> list:
         })
     # Übungen mit Funktion AGT und angeschnauft zählen als Einsatzübung (Issue #42)
     for u in (db.query(models.Uebung)
-              .filter(models.Uebung.funktion == models.Funktion.agt, models.Uebung.angeschnauft.is_(True))
+              .filter(models.Uebung.funktion.has(kennung=models.FUNKTION_AGT), models.Uebung.angeschnauft.is_(True))
               .all()):
         rows.append({
             "id": None,
