@@ -342,7 +342,6 @@
   [data-design="wache"] .logout { color: rgb(255 255 255 / 0.75); }
   [data-design="wache"] .nav-user-name:hover { color: #fff; }
   [data-design="wache"] .logout:hover { color: #fff; background: rgb(255 255 255 / 0.1); }
-  [data-design="wache"] .role-badge { background: rgb(255 255 255 / 0.15); color: #fff; }
   [data-design="wache"] .nav-avatar { border-color: rgb(255 255 255 / 0.3); }
   [data-design="wache"] .nav-avatar-initial { background: rgb(255 255 255 / 0.15); color: #fff; }
   [data-design="wache"] .navbar :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -397,9 +396,11 @@
     margin-top: auto;
     padding: 0.8rem 0.5rem 0;
     border-top: 1px solid rgb(255 255 255 / 0.2);
-    flex-wrap: wrap;
-    gap: 0.6rem 1rem;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
   }
+  [data-design="wache"] .nav-user-name { flex: 1; }
+  [data-design="wache"] .logout { flex: none; }
   [data-design="wache"] .container { padding-left: 2rem; padding-right: 2rem; }
 }
 

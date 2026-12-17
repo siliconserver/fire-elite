@@ -119,7 +119,8 @@ a:hover { text-decoration: underline; }
 .nav-links a:hover { color: var(--accent); text-decoration: none; }
 
 .nav-user { display: flex; align-items: center; gap: 1rem; color: var(--text-muted); font-size: 0.9rem; }
-.nav-user-name { display: inline-flex; align-items: center; gap: 0.5rem; color: inherit; }
+.nav-user-name { display: inline-flex; align-items: center; gap: 0.5rem; color: inherit; min-width: 0; }
+.nav-user-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-user-name:hover { color: var(--accent); text-decoration: none; }
 .nav-avatar {
   width: 28px; height: 28px; flex: none;
