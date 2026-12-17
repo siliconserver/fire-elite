@@ -16,7 +16,7 @@ Die Menüleiste oben:
 | [Personalakte](personalakte.md) | Stammdaten, Lehrgänge, Führerscheine, Laufbahn, Atemschutz-Nachweise |
 | [Atemschutz](atemschutzpass.md) | Atemschutzpass mit Ampel |
 | [Fahrzeuge](fahrzeuge.md) | eigene Liste der Einsatzmittel |
-| [Einstellungen](einstellungen.md) | nur für Admins: Benutzer, Wochenreport, Bundesland, Datensicherung |
+| [Einstellungen](einstellungen.md) | nur für Admins: Allgemein (Bundesland, Wochenreport), Funktionen, Fahrzeuge, Benutzer, Datensicherung |
 
 Rechts oben unter deinem Namen findest du das [Profil](profil.md) mit Farbschema,
 Benachrichtigungen, Zwei-Faktor-Anmeldung und Passwort.

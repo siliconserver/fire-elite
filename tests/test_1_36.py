@@ -37,7 +37,7 @@ def test_standardfunktionen_und_eigene(logged_in):
     r = logged_in.get("/einsaetze/new")
     assert ">Melder</option>" in r.text
     assert "Melder" in logged_in.get("/einsaetze").text
-    assert "Melder" in logged_in.get("/settings").text
+    assert "Melder" in logged_in.get("/settings/funktionen").text
 
 
 def test_umbenennen_behaelt_zuordnung(logged_in):
@@ -116,7 +116,7 @@ def test_fahrzeug_umbenennen(logged_in):
         db.close()
     # verwendetes Fahrzeug lässt sich nicht löschen
     logged_in.post(f"/fahrzeuge/{em['HLF 20']}/delete")
-    assert "HLF 20/1" in logged_in.get("/fahrzeuge").text
+    assert "HLF 20/1" in logged_in.get("/settings/fahrzeuge").text
 
 
 def test_csv_import_legt_funktion_an(logged_in):
@@ -171,3 +171,15 @@ def test_migration_aus_festem_enum(leere_db):  # noqa: F811
         assert [tuple(r) for r in rows] == [("U", "GF"), ("V", None)]
         assert conn.execute(text("SELECT count(*) FROM funktionen")).scalar() == 7
         assert conn.execute(text("SELECT count(*) FROM pg_type WHERE typname = 'funktion'")).scalar() == 0
+
+
+def test_einstellungen_unterseiten(logged_in):
+    for pfad, text in (("/settings", "Bundesland"), ("/settings/funktionen", "Neue Funktion"),
+                       ("/settings/fahrzeuge", "Neues Einsatzmittel"), ("/settings/benutzer", "Neuen Benutzer"),
+                       ("/settings/sicherung", "Alles als ZIP")):
+        r = logged_in.get(pfad)
+        assert r.status_code == 200 and text in r.text, pfad
+    r = logged_in.get("/fahrzeuge", follow_redirects=False)
+    assert r.headers["location"] == "/settings/fahrzeuge"
+    r = logged_in.post("/fahrzeuge/new", data={"name": "ELW"}, follow_redirects=False)
+    assert r.headers["location"].startswith("/settings/fahrzeuge")

@@ -402,6 +402,8 @@ code {
 }
 .settings-nav a { color: var(--text-muted); font-size: 0.9rem; }
 .settings-nav a:hover { color: var(--accent); }
+.settings-nav a.active { color: var(--accent); font-weight: 600; text-decoration: none;
+  box-shadow: inset 0 -2px 0 var(--accent); padding-bottom: 0.3rem; }
 
 /* Dashboard Zeitraum-Picker */
 .range-picker {

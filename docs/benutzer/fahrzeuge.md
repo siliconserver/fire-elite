@@ -1,6 +1,6 @@
 # Fahrzeuge
 
-Unter **Fahrzeuge** pflegst du die Liste der Einsatzmittel deiner Wache, z.B. `HLF 20`,
+Unter **Einstellungen → Fahrzeuge** pflegst du (nur als Admin) die Liste der Einsatzmittel deiner Wache, z.B. `HLF 20`,
 `DLK 23/12` oder `ELW 1`. Diese Liste erscheint im Einsatzformular.
 
 - **Anlegen**: Namen eintragen und speichern.

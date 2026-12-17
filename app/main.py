@@ -2040,18 +2040,10 @@ def settings_bundesland(request: Request, bundesland: str = Form(""), db: Sessio
 
 # ----------------------------------------------------------- Fahrzeuge ----
 
-@app.get("/fahrzeuge", response_class=HTMLResponse)
-def fahrzeuge_list(request: Request, db: Session = Depends(get_db)):
-    user = current_user(request, db)
-    if not user:
-        return RedirectResponse("/login", status_code=303)
-    fahrzeuge = crud.list_einsatzmittel(db)
-    counts = crud.einsatzmittel_usage_counts(db)
-    return render(
-        "fahrzeuge_list.html",
-        {"request": request, "user": user, "fahrzeuge": fahrzeuge, "counts": counts,
-         "bereitstellung_name": models.BEREITSTELLUNG_EINSATZMITTEL},
-    )
+@app.get("/fahrzeuge")
+def fahrzeuge_list(request: Request):
+    """Fahrzeuge stehen seit 1.36 unter Einstellungen → Fahrzeuge."""
+    return RedirectResponse("/settings/fahrzeuge", status_code=303)
 
 
 @app.post("/fahrzeuge/new")
@@ -2064,8 +2056,8 @@ def fahrzeug_new(request: Request, name: str = Form(...), db: Session = Depends(
         crud.create_einsatzmittel(db, name)
     except ValueError as exc:
         request.session["flash"] = str(exc)
-        return RedirectResponse("/fahrzeuge", status_code=303)
-    return RedirectResponse("/fahrzeuge?msg=fahrzeug_created", status_code=303)
+        return RedirectResponse("/settings/fahrzeuge", status_code=303)
+    return RedirectResponse("/settings/fahrzeuge?msg=fahrzeug_created", status_code=303)
 
 
 @app.post("/fahrzeuge/{einsatzmittel_id}/rename")
@@ -2080,8 +2072,8 @@ def fahrzeug_rename(einsatzmittel_id: int, request: Request, name: str = Form(..
         crud.rename_einsatzmittel(db, einsatzmittel_id, name)
     except ValueError as exc:
         request.session["flash"] = str(exc)
-        return RedirectResponse("/fahrzeuge", status_code=303)
-    return RedirectResponse("/fahrzeuge?msg=fahrzeug_renamed", status_code=303)
+        return RedirectResponse("/settings/fahrzeuge", status_code=303)
+    return RedirectResponse("/settings/fahrzeuge?msg=fahrzeug_renamed", status_code=303)
 
 
 @app.post("/fahrzeuge/{einsatzmittel_id}/delete")
@@ -2094,8 +2086,8 @@ def fahrzeug_delete(einsatzmittel_id: int, request: Request, db: Session = Depen
         crud.delete_einsatzmittel(db, einsatzmittel_id)
     except ValueError as exc:
         request.session["flash"] = str(exc)
-        return RedirectResponse("/fahrzeuge", status_code=303)
-    return RedirectResponse("/fahrzeuge?msg=fahrzeug_deleted", status_code=303)
+        return RedirectResponse("/settings/fahrzeuge", status_code=303)
+    return RedirectResponse("/settings/fahrzeuge?msg=fahrzeug_deleted", status_code=303)
 
 
 # ------------------------------------------------ Funktionen (Issue #72) ----
@@ -2110,8 +2102,8 @@ def _funktion_aktion(request: Request, db: Session, aktion, msg: str):
     except ValueError as exc:
         db.rollback()
         request.session["flash"] = str(exc)
-        return RedirectResponse("/settings#funktionen", status_code=303)
-    return RedirectResponse(f"/settings?msg={msg}#funktionen", status_code=303)
+        return RedirectResponse("/settings/funktionen", status_code=303)
+    return RedirectResponse(f"/settings/funktionen?msg={msg}", status_code=303)
 
 
 @app.post("/settings/funktionen/new")
@@ -2134,31 +2126,65 @@ def funktion_delete(funktion_id: int, request: Request, db: Session = Depends(ge
 
 # ----------------------------------------------------------- Settings ----
 
-@app.get("/settings", response_class=HTMLResponse)
-def settings_page(request: Request, db: Session = Depends(get_db)):
+# Unterseiten der Einstellungen (1.36): Schlüssel, Titel
+SETTINGS_BEREICHE = (
+    ("allgemein", "Allgemein"),
+    ("funktionen", "Funktionen"),
+    ("fahrzeuge", "Fahrzeuge"),
+    ("benutzer", "Benutzer"),
+    ("sicherung", "Datensicherung & Export"),
+)
+
+
+def _settings_page(request: Request, db: Session, bereich: str):
     user = current_user(request, db)
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
 
-    settings = crud.get_settings(db)
-    users = db.query(models.User).order_by(models.User.username).all()
+    ctx = {
+        "request": request,
+        "user": user,
+        "bereich": bereich,
+        "bereiche": SETTINGS_BEREICHE,
+        "tenant": db.get(models.Tenant, user.tenant_id),
+    }
+    if bereich == "allgemein":
+        ctx.update(settings=crud.get_settings(db), weekdays=crud.WEEKDAYS,
+                   channels=notifier.CHANNELS.values(), bundeslaender=personalakte.BUNDESLAENDER)
+    elif bereich == "funktionen":
+        ctx.update(funktionen=crud.list_funktionen(db), funktion_counts=crud.funktion_usage_counts(db))
+    elif bereich == "fahrzeuge":
+        ctx.update(fahrzeuge=crud.list_einsatzmittel(db), counts=crud.einsatzmittel_usage_counts(db),
+                   bereitstellung_name=models.BEREITSTELLUNG_EINSATZMITTEL)
+    elif bereich == "benutzer":
+        ctx.update(users=db.query(models.User).order_by(models.User.username).all())
+    return render("settings.html", ctx)
 
-    return render(
-        "settings.html",
-        {
-            "request": request,
-            "user": user,
-            "settings": settings,
-            "users": users,
-            "tenant": db.get(models.Tenant, user.tenant_id),
-            "weekdays": crud.WEEKDAYS,
-            "channels": notifier.CHANNELS.values(),
-            "bundeslaender": personalakte.BUNDESLAENDER,
-            "funktionen": crud.list_funktionen(db),
-            "funktion_counts": crud.funktion_usage_counts(db),
-        },
-    )
+
+@app.get("/settings", response_class=HTMLResponse)
+def settings_page(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "allgemein")
+
+
+@app.get("/settings/funktionen", response_class=HTMLResponse)
+def settings_funktionen(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "funktionen")
+
+
+@app.get("/settings/fahrzeuge", response_class=HTMLResponse)
+def settings_fahrzeuge(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "fahrzeuge")
+
+
+@app.get("/settings/benutzer", response_class=HTMLResponse)
+def settings_benutzer(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "benutzer")
+
+
+@app.get("/settings/sicherung", response_class=HTMLResponse)
+def settings_sicherung(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "sicherung")
 
 
 @app.post("/settings/schedule")
@@ -2234,10 +2260,10 @@ def settings_user_new(
         username = crud.check_username(db, username)
     except ValueError as exc:
         request.session["flash"] = str(exc)
-        return RedirectResponse("/settings#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer", status_code=303)
     normalized_phone = notifier.normalize_phone(phone)
     if normalized_phone is None:
-        return RedirectResponse("/settings?msg=phone_invalid#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer?msg=phone_invalid", status_code=303)
 
     role_enum = models.Role.admin if role == "admin" else models.Role.viewer
     new_user = models.User(
@@ -2248,7 +2274,7 @@ def settings_user_new(
     )
     db.add(new_user)
     db.commit()
-    return RedirectResponse("/settings?msg=user_created#benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=user_created", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/username")
@@ -2271,8 +2297,8 @@ def settings_user_username(
     except ValueError as exc:
         db.rollback()
         request.session["flash"] = str(exc)
-        return RedirectResponse("/settings#benutzer", status_code=303)
-    return RedirectResponse("/settings?msg=username_updated#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=username_updated", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/role")
@@ -2291,7 +2317,7 @@ def settings_user_role(
     if not target:
         raise HTTPException(404, "Nicht gefunden")
     if target.id == user.id:
-        return RedirectResponse("/settings?msg=user_role_self#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer?msg=user_role_self", status_code=303)
 
     role_enum = models.Role.admin if role == "admin" else models.Role.viewer
     if target.role == models.Role.admin and role_enum == models.Role.viewer:
@@ -2301,11 +2327,11 @@ def settings_user_role(
             .count()
         )
         if remaining_admins == 0:
-            return RedirectResponse("/settings?msg=user_last_admin#benutzer", status_code=303)
+            return RedirectResponse("/settings/benutzer?msg=user_last_admin", status_code=303)
 
     target.role = role_enum
     db.commit()
-    return RedirectResponse("/settings?msg=user_role_updated#benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=user_role_updated", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/phone")
@@ -2325,10 +2351,10 @@ def settings_user_phone(
         raise HTTPException(404, "Nicht gefunden")
     normalized = notifier.normalize_phone(phone)
     if normalized is None:
-        return RedirectResponse("/settings?msg=phone_invalid#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer?msg=phone_invalid", status_code=303)
     target.phone = normalized or None
     db.commit()
-    return RedirectResponse("/settings?msg=phone_updated#benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=phone_updated", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/delete")
@@ -2342,7 +2368,7 @@ def settings_user_delete(user_id: int, request: Request, db: Session = Depends(g
     if not target:
         raise HTTPException(404, "Nicht gefunden")
     if target.id == user.id:
-        return RedirectResponse("/settings?msg=user_self#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer?msg=user_self", status_code=303)
 
     remaining_admins = (
         db.query(models.User)
@@ -2350,11 +2376,11 @@ def settings_user_delete(user_id: int, request: Request, db: Session = Depends(g
         .count()
     )
     if target.role == models.Role.admin and remaining_admins == 0:
-        return RedirectResponse("/settings?msg=user_last_admin#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer?msg=user_last_admin", status_code=303)
 
     db.delete(target)
     db.commit()
-    return RedirectResponse("/settings?msg=user_deleted#benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=user_deleted", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/2fa/disable")
@@ -2371,7 +2397,7 @@ def settings_user_2fa_disable(user_id: int, request: Request, db: Session = Depe
     target.totp_secret = None
     target.totp_enabled = False
     db.commit()
-    return RedirectResponse("/settings?msg=totp_disabled#benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=totp_disabled", status_code=303)
 
 
 # ----------------------------------- Datensicherung des Mandanten (#27) ---

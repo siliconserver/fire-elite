@@ -9,6 +9,8 @@ Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Ver
 - AGT und „In Bereitstellung“ lassen sich umbenennen, aber nicht löschen; Atemschutzpass und Zeit unter Atemschutz zählen auch nach dem Umbenennen richtig
 - CSV-Import der Einsätze legt unbekannte Funktionen an, der Übungen-Import erkennt eigene Funktionen
 - Fahrzeuge: Einsatzmittel lassen sich mit dem Knopf „Umbenennen“ vor „Löschen“ umbenennen (Issue #73), alle Einsätze zeigen danach den neuen Namen; Löschen geht wie bisher nur ohne Einsätze, der Knopf erscheint auch nur dann
+- Einstellungen in Unterseiten aufgeteilt: Allgemein (Bundesland, Zeitplan, E-Mail-Texte), Funktionen, Fahrzeuge, Benutzer sowie Datensicherung & Export
+- Fahrzeuge stehen jetzt unter Einstellungen → Fahrzeuge statt in der Hauptnavigation; alte Lesezeichen auf /fahrzeuge leiten dorthin weiter
 - Datenbank: Revision 0003 übernimmt die bisherigen festen Funktionen in die neue Tabelle, an Einsätzen und Übungen ändert sich nichts
 
 ## 1.35 (2026-12-08)

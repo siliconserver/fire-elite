@@ -3,15 +3,13 @@
 {% block content %}
 <h1>Einstellungen{% if tenant %} <span class="count">{{ tenant.name }}</span>{% endif %}</h1>
 
-<div class="settings-nav">
-  <a href="#funktionen">Funktionen</a>
-  <a href="#zeitplan">Zeitplan</a>
-  <a href="#email">E-Mail-Texte</a>
-  <a href="#benutzer">Benutzerverwaltung</a>
-  <a href="#sicherung">Datensicherung &amp; Export</a>
-</div>
+<nav class="settings-nav">
+  {% for key, label in bereiche %}
+  <a href="{{ '/settings' if key == 'allgemein' else '/settings/' ~ key }}"{% if key == bereich %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
 
-<!-- ============ ZEITPLAN ============ -->
+{% if bereich == "allgemein" %}
 <section id="bundesland" class="panel full-panel">
   <h2>Bundesland</h2>
   <p class="muted">Bestimmt, welche Dienstgrade, Funktionen und Ehrenzeichen die Personalakte vorschlägt.</p>
@@ -30,6 +28,55 @@
   </form>
 </section>
 
+<section id="zeitplan" class="panel full-panel">
+  <h2>Zeitplan</h2>
+  <p class="muted">Alle Zeiten in 24h-Format, Zeitzone Europe/Berlin.</p>
+  <form method="post" action="/settings/schedule" class="form-grid">
+    <label>Wochenreport – Wochentag
+      <select name="weekly_report_day">
+        {% for code, label in weekdays %}
+        <option value="{{ code }}" {{ "selected" if settings.weekly_report_day == code }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Wochenreport – Uhrzeit
+      <input type="time" name="weekly_report_time" value="{{ settings.weekly_report_time }}" required>
+    </label>
+    <div class="full actions">
+      <button type="submit" class="btn">Zeitplan speichern</button>
+    </div>
+  </form>
+</section>
+
+<section id="email" class="panel full-panel">
+  <h2>E-Mail-Texte &amp; Empfänger</h2>
+  <form method="post" action="/settings/email-texts" class="form-grid">
+    <label class="full">Empfänger Wochenreport (deine E-Mail-Adresse)
+      <input type="email" name="admin_email" value="{{ settings.admin_email or '' }}">
+    </label>
+
+    <label class="full">Betreff – Wochenreport
+      <input type="text" name="weekly_report_subject" value="{{ settings.weekly_report_subject }}" required>
+    </label>
+    <label class="full">Einleitungstext – Wochenreport
+      <textarea name="weekly_report_intro" rows="4" required>{{ settings.weekly_report_intro }}</textarea>
+    </label>
+    <p class="muted full">Anzahl Einsätze und Gesamtstunden der letzten 7 Tage sowie eine Liste der
+      einzelnen Einsätze werden automatisch unter der Einleitung angehängt.</p>
+
+    <div class="full actions">
+      <button type="submit" class="btn">E-Mail-Einstellungen speichern</button>
+    </div>
+  </form>
+  <p class="muted" style="margin-top:0.8rem;">Weitere Kanäle für den Wochenreport:
+    {% for c in channels %}{{ c.label }} {{ "eingerichtet" if c.is_configured() else "nicht eingerichtet (siehe README)" }}{{ ", " if not loop.last }}{% endfor %}.
+    Jede Person schaltet sie im Profil unter „Benachrichtigungen“ ein; die Handynummer kann auch hier
+    in der Benutzerverwaltung eingetragen werden.</p>
+  <form method="post" action="/settings/send-weekly-report-now" style="margin-top:0.8rem;">
+    <button type="submit" class="btn-secondary">Wochenreport jetzt zum Testen versenden</button>
+  </form>
+</section>
+{% elif bereich == "funktionen" %}
 <section id="funktionen" class="panel full-panel">
   <h2>Funktionen</h2>
   <p class="muted">Auswahl „Funktion“ bei Einsätzen und Übungen. Löschen geht nur, solange kein Einsatz und keine Übung die Funktion hat. AGT und „In Bereitstellung“ braucht Elite für den Atemschutzpass und für Einsätze ohne „eingesetzt“; sie lassen sich umbenennen, aber nicht löschen.</p>
@@ -69,58 +116,60 @@
     </div>
   </form>
 </section>
+{% elif bereich == "fahrzeuge" %}
+<section id="fahrzeuge" class="panel full-panel">
+<h2>Fahrzeuge / Einsatzmittel <span class="count">{{ fahrzeuge|length }}</span></h2>
+<p class="muted">Ein Fahrzeug lässt sich umbenennen; die Einsätze zeigen danach den neuen Namen. Löschen geht nur, solange kein Einsatz das Fahrzeug hat.</p>
 
-<section id="zeitplan" class="panel full-panel">
-  <h2>Zeitplan</h2>
-  <p class="muted">Alle Zeiten in 24h-Format, Zeitzone Europe/Berlin.</p>
-  <form method="post" action="/settings/schedule" class="form-grid">
-    <label>Wochenreport – Wochentag
-      <select name="weekly_report_day">
-        {% for code, label in weekdays %}
-        <option value="{{ code }}" {{ "selected" if settings.weekly_report_day == code }}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>Wochenreport – Uhrzeit
-      <input type="time" name="weekly_report_time" value="{{ settings.weekly_report_time }}" required>
-    </label>
+<div class="table-wrap">
+<table class="data-table">
+  <thead><tr><th>Name</th><th>Einsätze</th>{% if user.role.value == "admin" %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for f in fahrzeuge %}
+    <tr>
+      <td>{{ f.name }}
+        {% if user.role.value == "admin" and f.name != bereitstellung_name %}
+        <form method="post" action="/fahrzeuge/{{ f.id }}/rename" class="inline-form" id="rename-fahrzeug-{{ f.id }}" hidden>
+          <input type="text" name="name" value="{{ f.name }}" required maxlength="64" autocomplete="off">
+          <button type="submit" class="btn-secondary">Speichern</button>
+        </form>
+        {% endif %}
+      </td>
+      <td>{{ counts.get(f.id, 0) }}</td>
+      {% if user.role.value == "admin" %}
+      <td class="row-actions">
+        {% if f.name != bereitstellung_name %}
+        <button type="button" class="btn-secondary" data-rename="rename-fahrzeug-{{ f.id }}">Umbenennen</button>
+        {% endif %}
+        {% if f.name != bereitstellung_name and not counts.get(f.id, 0) %}
+        <form method="post" action="/fahrzeuge/{{ f.id }}/delete" style="display:inline"
+              onsubmit="return confirm('Einsatzmittel „{{ f.name }}“ wirklich löschen?');">
+          <button type="submit" class="btn-secondary">Löschen</button>
+        </form>
+        {% endif %}
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">Noch keine Einsatzmittel angelegt.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if user.role.value == "admin" %}
+<div id="neu">
+  <h3>Neues Einsatzmittel</h3>
+  <form method="post" action="/fahrzeuge/new" class="form-grid">
+    <label>Name<input type="text" name="name" required autofocus placeholder="z. B. HLF20"></label>
     <div class="full actions">
-      <button type="submit" class="btn">Zeitplan speichern</button>
+      <button type="submit" class="btn">Anlegen</button>
     </div>
   </form>
+</div>
+{% endif %}
 </section>
-
-<!-- ============ E-MAIL ============ -->
-<section id="email" class="panel full-panel">
-  <h2>E-Mail-Texte &amp; Empfänger</h2>
-  <form method="post" action="/settings/email-texts" class="form-grid">
-    <label class="full">Empfänger Wochenreport (deine E-Mail-Adresse)
-      <input type="email" name="admin_email" value="{{ settings.admin_email or '' }}">
-    </label>
-
-    <label class="full">Betreff – Wochenreport
-      <input type="text" name="weekly_report_subject" value="{{ settings.weekly_report_subject }}" required>
-    </label>
-    <label class="full">Einleitungstext – Wochenreport
-      <textarea name="weekly_report_intro" rows="4" required>{{ settings.weekly_report_intro }}</textarea>
-    </label>
-    <p class="muted full">Anzahl Einsätze und Gesamtstunden der letzten 7 Tage sowie eine Liste der
-      einzelnen Einsätze werden automatisch unter der Einleitung angehängt.</p>
-
-    <div class="full actions">
-      <button type="submit" class="btn">E-Mail-Einstellungen speichern</button>
-    </div>
-  </form>
-  <p class="muted" style="margin-top:0.8rem;">Weitere Kanäle für den Wochenreport:
-    {% for c in channels %}{{ c.label }} {{ "eingerichtet" if c.is_configured() else "nicht eingerichtet (siehe README)" }}{{ ", " if not loop.last }}{% endfor %}.
-    Jede Person schaltet sie im Profil unter „Benachrichtigungen“ ein; die Handynummer kann auch hier
-    in der Benutzerverwaltung eingetragen werden.</p>
-  <form method="post" action="/settings/send-weekly-report-now" style="margin-top:0.8rem;">
-    <button type="submit" class="btn-secondary">Wochenreport jetzt zum Testen versenden</button>
-  </form>
-</section>
-
-<!-- ============ BENUTZER ============ -->
+{% elif bereich == "benutzer" %}
 <section id="benutzer" class="panel full-panel">
   <h2>Benutzerverwaltung</h2>
   <div class="table-wrap">
@@ -190,8 +239,7 @@
     </div>
   </form>
 </section>
-
-<!-- ============ DATENSICHERUNG ============ -->
+{% elif bereich == "sicherung" %}
 <section id="sicherung" class="panel full-panel">
   <h2>Datensicherung und Export</h2>
   <p class="muted">
@@ -206,4 +254,5 @@
     <a href="/settings/bilder.tar.gz" class="btn-secondary">Nur Bilder als tar.gz</a>
   </div>
 </section>
+{% endif %}
 {% endblock %}
