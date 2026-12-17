@@ -6,17 +6,17 @@
 
 {% macro nachweis_cell(e, art="eintraege") %}
   {% set base = "/personalakte/" ~ art ~ "/" ~ e.id ~ "/nachweis" %}
-  {% if e.nachweis %}<a href="{{ base }}" target="_blank" rel="noopener">{{ "PDF" if e.nachweis.lower().endswith(".pdf") else "Foto" }} öffnen</a>{% elif not admin %}—{% endif %}
+  {% if e.nachweis %}<a class="btn-secondary btn-sm" href="{{ base }}" target="_blank" rel="noopener">{{ "PDF" if e.nachweis.lower().endswith(".pdf") else "Foto" }} öffnen</a>{% elif not admin %}—{% endif %}
   {% if admin %}
   <details class="nachweis-edit no-print">
-    <summary class="link-btn link-neutral">{{ "ändern" if e.nachweis else "+ hochladen" }}</summary>
+    <summary class="btn-secondary btn-sm">{{ "Ändern" if e.nachweis else "+ Hochladen" }}</summary>
     <form method="post" action="{{ base }}" enctype="multipart/form-data" class="nachweis-form">
       <input type="file" name="nachweis" required accept="image/*,.heic,.heif,application/pdf">
       <button type="submit" class="btn btn-sm">Speichern</button>
     </form>
     {% if e.nachweis %}
     <form method="post" action="{{ base }}/delete" onsubmit="return confirm('Nachweis entfernen?');">
-      <button type="submit" class="link-btn">Nachweis entfernen</button>
+      <button type="submit" class="btn-secondary btn-danger btn-sm">Nachweis entfernen</button>
     </form>
     {% endif %}
   </details>
@@ -26,10 +26,10 @@
 {% macro delete_cell(e, label) %}
   {% if admin %}
   <td class="no-print row-actions">
-    <button type="button" class="link-btn link-neutral" data-edit="edit-ak-{{ e.id }}">Bearbeiten</button>
+    <button type="button" class="btn-secondary btn-sm" data-edit="edit-ak-{{ e.id }}">Bearbeiten</button>
     <form method="post" action="/personalakte/eintraege/{{ e.id }}/delete"
           onsubmit="return confirm({{ ('„' ~ label ~ '“ löschen?') | tojson | forceescape }});">
-      <button type="submit" class="link-btn">Löschen</button>
+      <button type="submit" class="btn-secondary btn-danger btn-sm">Löschen</button>
     </form>
   </td>
   {% endif %}
@@ -148,7 +148,7 @@
     </form>
     {% if akte.foto %}
     <form method="post" action="/personalakte/foto/delete" onsubmit="return confirm('Foto entfernen?');">
-      <button type="submit" class="link-btn">Foto entfernen</button>
+      <button type="submit" class="btn-secondary btn-danger">Foto entfernen</button>
     </form>
     {% endif %}
   </details>
@@ -159,8 +159,8 @@
 <section id="lehrgang" class="panel full-panel">
   <h2>Lehrgänge und Qualifikationen <span class="count">{{ by.lehrgang|length }}</span></h2>
   <div class="table-wrap">
-  <table class="data-table">
-    <thead><tr><th>Datum</th><th>Lehrgang</th><th>Ort</th><th>Bemerkung</th><th>Nachweis</th>
+  <table class="data-table akte-tabelle">
+    <thead><tr><th>Datum</th><th>Lehrgang</th><th class="hide-sm">Ort</th><th class="hide-sm hide-md">Bemerkung</th><th>Nachweis</th>
       {% if admin %}<th class="no-print"></th>{% endif %}</tr></thead>
     <tbody>
     {% for e in by.lehrgang %}
@@ -168,8 +168,8 @@
         <td>{{ fmt(e.datum) }}</td>
         <td>{{ e.titel }}
           {% if ist_agt(e.titel) or ist_csa(e.titel) %}<div class="muted small">erscheint im Atemschutzpass</div>{% endif %}</td>
-        <td>{{ e.ort or "—" }}</td>
-        <td>{{ e.bemerkung or "" }}</td>
+        <td class="hide-sm">{{ e.ort or "—" }}</td>
+        <td class="hide-sm hide-md">{{ e.bemerkung or "" }}</td>
         <td>{{ nachweis_cell(e) }}</td>
         {{ delete_cell(e, e.titel) }}
       </tr>
@@ -209,8 +209,8 @@
 <section id="fuehrerschein" class="panel full-panel">
   <h2>Führerscheine <span class="count">{{ by.fuehrerschein|length }}</span></h2>
   <div class="table-wrap">
-  <table class="data-table">
-    <thead><tr><th>Klasse</th><th>Erwerb</th><th>Gültig bis</th><th>Bemerkung</th><th>Nachweis</th>
+  <table class="data-table akte-tabelle">
+    <thead><tr><th>Klasse</th><th>Erwerb</th><th>Gültig bis</th><th class="hide-sm hide-md">Bemerkung</th><th>Nachweis</th>
       {% if admin %}<th class="no-print"></th>{% endif %}</tr></thead>
     <tbody>
     {% for e in by.fuehrerschein %}
@@ -224,7 +224,7 @@
             {% if st == "bad" %}(abgelaufen){% elif st == "warn" %}(läuft bald ab){% endif %}</span>
           {% else %}unbefristet{% endif %}
         </td>
-        <td>{{ e.bemerkung or "" }}</td>
+        <td class="hide-sm hide-md">{{ e.bemerkung or "" }}</td>
         <td>{{ nachweis_cell(e) }}</td>
         {{ delete_cell(e, "Klasse " ~ e.titel) }}
       </tr>
@@ -266,8 +266,8 @@
   <h2 class="head-row">Atemschutz-Nachweise <span class="count">{{ atemschutz_eintraege|length }}</span>
     <a class="btn btn-secondary btn-sm no-print" href="/atemschutz">Zum Atemschutzpass</a></h2>
   <div class="table-wrap">
-  <table class="data-table">
-    <thead><tr><th>Datum</th><th>Art</th><th>Ort</th><th>Gerät</th><th>Dauer</th><th>Bemerkung</th><th>Nachweis</th>
+  <table class="data-table akte-tabelle">
+    <thead><tr><th>Datum</th><th>Art</th><th class="hide-sm">Ort</th><th class="hide-sm">Gerät</th><th class="hide-sm">Dauer</th><th class="hide-sm hide-md">Bemerkung</th><th>Nachweis</th>
       {% if admin %}<th class="no-print"></th>{% endif %}</tr></thead>
     <tbody>
     {% for e in atemschutz_eintraege %}
@@ -275,17 +275,17 @@
         <td>{{ fmt(e.datum) }}</td>
         <td>{{ arten.get(e.art, e.art) }}
           {% if e.gueltig_bis %}<div class="muted small">gültig bis {{ fmt(e.gueltig_bis) }}</div>{% endif %}</td>
-        <td>{{ e.ort or "—" }}</td>
-        <td>{{ e.geraet.value if e.geraet else "—" }}</td>
-        <td>{{ (e.dauer_min ~ " min") if e.dauer_min else "—" }}</td>
-        <td>{{ e.bemerkung or "" }}</td>
+        <td class="hide-sm">{{ e.ort or "—" }}</td>
+        <td class="hide-sm">{{ e.geraet.value if e.geraet else "—" }}</td>
+        <td class="hide-sm">{{ (e.dauer_min ~ " min") if e.dauer_min else "—" }}</td>
+        <td class="hide-sm hide-md">{{ e.bemerkung or "" }}</td>
         <td>{{ nachweis_cell(e, "atemschutz") }}</td>
         {% if admin %}
         <td class="no-print row-actions">
-          <button type="button" class="link-btn link-neutral" data-edit="edit-as-{{ e.id }}">Bearbeiten</button>
+          <button type="button" class="btn-secondary btn-sm" data-edit="edit-as-{{ e.id }}">Bearbeiten</button>
           <form method="post" action="/personalakte/atemschutz/{{ e.id }}/delete"
                 onsubmit="return confirm('Eintrag vom {{ fmt(e.datum) }} löschen?');">
-            <button type="submit" class="link-btn">Löschen</button>
+            <button type="submit" class="btn-secondary btn-danger btn-sm">Löschen</button>
           </form>
         </td>
         {% endif %}
@@ -377,8 +377,8 @@
 <section id="laufbahn" class="panel full-panel">
   <h2>Laufbahn <span class="count">{{ laufbahn_rows|length }}</span></h2>
   <div class="table-wrap">
-  <table class="data-table">
-    <thead><tr><th>Datum</th><th>Art</th><th>Bezeichnung</th><th>Ort / verliehen von</th><th>Bemerkung</th><th>Nachweis</th>
+  <table class="data-table akte-tabelle">
+    <thead><tr><th>Datum</th><th>Art</th><th>Bezeichnung</th><th class="hide-sm">Ort / verliehen von</th><th class="hide-sm hide-md">Bemerkung</th><th>Nachweis</th>
       {% if admin %}<th class="no-print"></th>{% endif %}</tr></thead>
     <tbody>
     {% for e in laufbahn_rows %}
@@ -387,8 +387,8 @@
         <td>{{ bereiche[e.bereich] }}</td>
         <td><strong>{{ e.titel }}</strong>
           {% if e.bereich == "bestellung" %}<div class="muted small">{{ "bis " ~ fmt(e.bis) if e.bis else "laufend" }}</div>{% endif %}</td>
-        <td>{{ e.ort or "—" }}</td>
-        <td>{{ e.bemerkung or "" }}</td>
+        <td class="hide-sm">{{ e.ort or "—" }}</td>
+        <td class="hide-sm hide-md">{{ e.bemerkung or "" }}</td>
         <td>{{ nachweis_cell(e) }}</td>
         {{ delete_cell(e, e.titel) }}
       </tr>

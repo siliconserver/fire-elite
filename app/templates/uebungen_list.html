@@ -37,7 +37,7 @@
   Die Auswertung steht unter <a href="/statistiken?quelle=uebungen">Statistiken</a>.</p>
 
 <div class="table-wrap">
-<table class="data-table clickable-rows">
+<table class="data-table clickable-rows liste-breit">
   <thead>
     <tr>
       <th>Datum</th>
@@ -52,12 +52,12 @@
   <tbody>
   {% for u in uebungen %}
     <tr data-href="/uebungen/{{ u.id }}">
-      <td>{{ u.start.strftime("%d.%m.%Y %H:%M") }}</td>
+      <td class="wrap datum"><span class="nobr">{{ u.start.strftime("%d.%m.%Y") }}</span> <span class="nobr">{{ u.start.strftime("%H:%M") }}</span></td>
       <td class="wrap"><a href="/uebungen/{{ u.id }}">{{ u.thema }}</a></td>
       <td class="hide-sm">{{ u.art_label }}</td>
       <td class="hide-sm">{{ format_duration((u.ende - u.start).total_seconds()) }}</td>
       <td class="wrap hide-sm">{{ u.ort or "—" }}</td>
-      <td class="hide-sm">{{ u.funktion.name if u.funktion else "—" }}</td>
+      <td class="wrap hide-sm">{{ u.funktion.name if u.funktion else "—" }}</td>
       <td class="hide-sm">{% if u.angeschnauft %}{{ u.agt.value if u.agt else "ja" }}{% if u.agt_dauer_min %} · {{ u.agt_dauer_min }} min{% endif %}{% else %}—{% endif %}</td>
     </tr>
   {% else %}
