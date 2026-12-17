@@ -41,23 +41,19 @@
       {% set n = funktion_counts.get(f.id, (0, 0)) %}
       <tr>
         <td>{{ f.name }}{% if f.is_agt %} <span class="muted">(Atemschutz)</span>{% elif f.is_bereitstellung %} <span class="muted">(nicht eingesetzt)</span>{% endif %}
-          <details class="rename-user">
-            <summary>umbenennen</summary>
-            <form method="post" action="/settings/funktionen/{{ f.id }}/rename" class="inline-form">
-              <input type="text" name="name" value="{{ f.name }}" required maxlength="64" autocomplete="off">
-              <button type="submit" class="btn-secondary">Speichern</button>
-            </form>
-          </details>
+          <form method="post" action="/settings/funktionen/{{ f.id }}/rename" class="inline-form" id="rename-funktion-{{ f.id }}" hidden>
+            <input type="text" name="name" value="{{ f.name }}" required maxlength="64" autocomplete="off">
+            <button type="submit" class="btn-secondary">Speichern</button>
+          </form>
         </td>
         <td>{{ n[0] }}</td>
         <td>{{ n[1] }}</td>
-        <td>
+        <td class="row-actions">
+          <button type="button" class="btn-secondary" data-rename="rename-funktion-{{ f.id }}">Umbenennen</button>
           {% if not f.kennung and n[0] == 0 and n[1] == 0 %}
           <form method="post" action="/settings/funktionen/{{ f.id }}/delete" style="display:inline;" onsubmit="return confirm('Funktion „{{ f.name }}“ wirklich löschen?');">
             <button type="submit" class="btn-secondary">Löschen</button>
           </form>
-          {% else %}
-          <span class="muted" title="{{ 'Wird von Elite gebraucht' if f.kennung else 'Wird noch verwendet' }}">—</span>
           {% endif %}
         </td>
       </tr>

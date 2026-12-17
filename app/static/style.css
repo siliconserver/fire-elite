@@ -707,3 +707,8 @@ td.row-actions { white-space: nowrap; }
 td.row-actions form { display: inline; margin-left: 0.6rem; }
 tr.edit-row > td { background: var(--bg); padding: 0.8rem; }
 tr.edit-row .actions { display: flex; gap: 0.5rem; }
+
+/* Umbenennen + Löschen nebeneinander in der Aktionsspalte (1.36) */
+td.row-actions { white-space: nowrap; text-align: right; }
+td.row-actions > * + * { margin-left: 0.4rem; }
+.inline-form[hidden] { display: none; }

@@ -4,7 +4,7 @@ Unter **Fahrzeuge** pflegst du die Liste der Einsatzmittel deiner Wache, z.B. `H
 `DLK 23/12` oder `ELW 1`. Diese Liste erscheint im Einsatzformular.
 
 - **Anlegen**: Namen eintragen und speichern.
-- **Umbenennen**: beim Fahrzeug auf „umbenennen“ klicken, neuen Namen eintragen und speichern.
+- **Umbenennen**: beim Fahrzeug auf **Umbenennen** klicken, neuen Namen eintragen und speichern.
   Alle Einsätze mit diesem Fahrzeug zeigen danach den neuen Namen.
 - **Löschen**: nur möglich, solange kein Einsatz das Fahrzeug nutzt.
 - Den Eintrag **In Bereitstellung** gibt es immer; er wird für Einsätze genutzt, bei denen

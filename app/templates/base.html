@@ -110,6 +110,18 @@ document.querySelectorAll(".nav-dropdown").forEach(function (dropdown) {
     dropdown.classList.toggle("open");
   });
 });
+// „Umbenennen“-Knopf: blendet das Formular mit dem neuen Namen ein und aus
+document.querySelectorAll("[data-rename]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var form = document.getElementById(btn.dataset.rename);
+    if (!form) return;
+    form.hidden = !form.hidden;
+    if (!form.hidden) {
+      var input = form.querySelector("input[name=name]");
+      if (input) { input.focus(); input.select(); }
+    }
+  });
+});
 document.addEventListener("click", function (e) {
   document.querySelectorAll(".nav-dropdown.open").forEach(function (d) {
     if (!d.contains(e.target)) d.classList.remove("open");

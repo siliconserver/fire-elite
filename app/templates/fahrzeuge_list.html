@@ -12,25 +12,23 @@
     <tr>
       <td>{{ f.name }}
         {% if user.role.value == "admin" and f.name != bereitstellung_name %}
-        <details class="rename-user">
-          <summary>umbenennen</summary>
-          <form method="post" action="/fahrzeuge/{{ f.id }}/rename" class="inline-form">
-            <input type="text" name="name" value="{{ f.name }}" required maxlength="64" autocomplete="off">
-            <button type="submit" class="btn-secondary">Speichern</button>
-          </form>
-        </details>
+        <form method="post" action="/fahrzeuge/{{ f.id }}/rename" class="inline-form" id="rename-fahrzeug-{{ f.id }}" hidden>
+          <input type="text" name="name" value="{{ f.name }}" required maxlength="64" autocomplete="off">
+          <button type="submit" class="btn-secondary">Speichern</button>
+        </form>
         {% endif %}
       </td>
       <td>{{ counts.get(f.id, 0) }}</td>
       {% if user.role.value == "admin" %}
-      <td>
+      <td class="row-actions">
+        {% if f.name != bereitstellung_name %}
+        <button type="button" class="btn-secondary" data-rename="rename-fahrzeug-{{ f.id }}">Umbenennen</button>
+        {% endif %}
         {% if f.name != bereitstellung_name and not counts.get(f.id, 0) %}
         <form method="post" action="/fahrzeuge/{{ f.id }}/delete" style="display:inline"
               onsubmit="return confirm('Einsatzmittel „{{ f.name }}“ wirklich löschen?');">
           <button type="submit" class="btn-secondary">Löschen</button>
         </form>
-        {% else %}
-        <span class="muted" title="{{ 'Wird von Elite gebraucht' if f.name == bereitstellung_name else 'Wird noch in Einsätzen verwendet' }}">—</span>
         {% endif %}
       </td>
       {% endif %}

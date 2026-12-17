@@ -14,7 +14,7 @@ Die Auswahl **Funktion** bei Einsätzen und Übungen. Neu sind TM, AGT, MA, FEZ,
 „In Bereitstellung“ angelegt.
 
 - **Neue Funktion**: Namen eintragen, z. B. `Melder` oder `Maschinist`.
-- **Umbenennen**: bei der Funktion auf „umbenennen“ klicken. Einsätze und Übungen behalten ihre
+- **Umbenennen**: bei der Funktion auf **Umbenennen** klicken. Einsätze und Übungen behalten ihre
   Funktion und zeigen den neuen Namen.
 - **Löschen**: nur solange kein Einsatz und keine Übung die Funktion hat. Die Tabelle zeigt, wie oft
   jede Funktion vorkommt.
