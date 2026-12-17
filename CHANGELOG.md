@@ -3,6 +3,10 @@
 Alle relevanten Änderungen an Elite. Neueste Version oben.
 Diese Datei wird auch auf der Seite „Über Elite“ angezeigt; die oberste Version ist die App-Version.
 
+## 1.37 (2026-12-17)
+- Neues Design „Wache“ (Profil → Darstellung), angelehnt an das gleichnamige Glutnest-Theme: Menü als Seitenleiste links in der abgedunkelten Akzentfarbe, Inhalt neutral mit weißen Karten; auf dem Handy farbige Kopfzeile mit wischbarem Menü
+- Der aktuelle Menüpunkt wird markiert (aria-current), das Design „Wache“ hebt ihn hervor
+
 ## 1.36 (2026-12-17)
 - Einstellungen: Neuer Bereich „Funktionen“ (Issue #72); eigene Funktionen für Einsätze und Übungen anlegen, z. B. Melder oder Maschinist, und vorhandene umbenennen (Knopf „Umbenennen“ vor „Löschen“)
 - Funktionen lassen sich nur löschen, solange kein Einsatz und keine Übung sie hat; die Tabelle zeigt, wie oft jede Funktion vorkommt

@@ -15,6 +15,11 @@ Das Profil erreichst du rechts oben über deinen Namen. Dort steht dein Vorname 
       linierten Tabellen.
     - *Signal*: große Schrift, große Knöpfe und starker Kontrast, gut fürs Handy draußen,
       in der Sonne und mit Handschuhen.
+    - *Wache*: das Menü steht als Seitenleiste links in einer abgedunkelten Akzentfarbe,
+      der Inhalt bleibt ruhig auf neutralen Grautönen. Der aktuelle Menüpunkt ist
+      hervorgehoben, Profil und Logout stehen unten in der Leiste. Auf dem Handy wird
+      die Leiste zur farbigen Kopfzeile mit waagerecht wischbarem Menü. Angelehnt an
+      das Theme „Wache“ aus Glutnest.
 
 Das Design gilt nur für deinen Benutzer. Ausdrucke und PDFs bleiben immer schlicht auf weißem
 Papier.

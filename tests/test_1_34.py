@@ -182,7 +182,7 @@ def test_design_auswahl(logged_in):
     assert 'data-design="leitstelle"' in html and 'data-theme="dark"' in html
     logged_in.post("/profile/theme", data={"theme": "dark", "accent": "blau", "design": "gibtsnicht"})
     assert 'data-design="leitstelle"' in logged_in.get("/").text
-    for design in ("einsatzbuch", "signal", "standard"):
+    for design in ("einsatzbuch", "signal", "wache", "standard"):
         logged_in.post("/profile/theme", data={"theme": "system", "accent": "orange", "design": design})
         html = logged_in.get("/profile").text
         assert (f'data-design="{design}"' in html) == (design != "standard")

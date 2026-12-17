@@ -714,3 +714,6 @@ tr.edit-row .actions { display: flex; gap: 0.5rem; }
 td.row-actions { white-space: nowrap; text-align: right; }
 td.row-actions > * + * { margin-left: 0.4rem; }
 .inline-form[hidden] { display: none; }
+.design-sample-wache { background: #f5f5f4; color: #1c1917; border-radius: 8px; border-left: 18px solid #9f0d24; font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.design-sample-wache .ds-bar { display: none; }
+.design-sample-wache .ds-btn { border-radius: 3px; background: #c8102e; }
