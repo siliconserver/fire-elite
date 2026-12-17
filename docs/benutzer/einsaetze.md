@@ -22,7 +22,7 @@ alle. Die Adresse der gefilterten Liste kannst du als Lesezeichen speichern.
 | Ort | Gemeinde oder Ortsteil |
 | Adresse | optional, für die [Karte](karte.md) |
 | Art | TH, Brand, Dienstleistung oder Gefahrstoffe |
-| Funktion | TM, AGT, MA, FEZ, GF oder EL |
+| Funktion | z. B. TM, AGT, MA, FEZ, GF oder EL; die Liste pflegst du unter [Einstellungen → Funktionen](einstellungen.md#funktionen) |
 | Alarmierung | das Einsatzstichwort aus der Alarmierung |
 | Einsatzmittel | das Fahrzeug, mit dem du ausgerückt bist (Liste unter [Fahrzeuge](fahrzeuge.md)) |
 | Atemschutz | angeschnauft ja/nein, Gerät (PA, Filter, CSA) und Zeit unter Atemschutz in Minuten |

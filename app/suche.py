@@ -90,8 +90,8 @@ def einsaetze(db, f: Filter, order_desc=True):
         query = query.filter(_jahr_filter(models.Einsatz.start, f.jahr))
     if f.art in {a.value for a in models.Art}:
         query = query.filter(models.Einsatz.art == models.Art(f.art))
-    if f.funktion in {x.value for x in models.Funktion}:
-        query = query.filter(models.Einsatz.funktion == models.Funktion(f.funktion))
+    if f.funktion:
+        query = query.filter(models.Einsatz.funktion.has(models.Funktion.name == f.funktion))
     if f.fahrzeug:
         query = query.filter(models.Einsatz.einsatzmittel_id == f.fahrzeug)
     if f.agt:
@@ -113,8 +113,8 @@ def uebungen(db, f: Filter, order_desc=True):
         query = query.filter(_jahr_filter(models.Uebung.start, f.jahr))
     if f.art in models.UEBUNG_ARTEN:
         query = query.filter(models.Uebung.art == f.art)
-    if f.funktion in {x.value for x in models.Funktion}:
-        query = query.filter(models.Uebung.funktion == models.Funktion(f.funktion))
+    if f.funktion:
+        query = query.filter(models.Uebung.funktion.has(models.Funktion.name == f.funktion))
     if f.agt:
         query = query.filter(models.Uebung.angeschnauft.is_(True))
     order = models.Uebung.start.desc() if order_desc else models.Uebung.start

@@ -1,12 +1,28 @@
 # Einstellungen
 
 Die Einstellungen sieht nur ein **Admin** des Mandanten. Sie gelten für den ganzen Mandanten.
+Oben wählst du den Bereich: **Allgemein** (Bundesland, Zeitplan, E-Mail-Texte), **Funktionen**,
+**Fahrzeuge** (siehe [Fahrzeuge](fahrzeuge.md)), **Benutzer** und **Datensicherung & Export**.
 
 ## Bundesland
 
 Bestimmt, welche Dienstgrade, Funktionen und Ehrenzeichen die [Personalakte](personalakte.md#laufbahn)
 vorschlägt. Alle 16 Bundesländer sind wählbar. Ohne Auswahl gibt es die Vorschläge aller
 Länder.
+
+## Funktionen
+
+Die Auswahl **Funktion** bei Einsätzen und Übungen. Neu sind TM, AGT, MA, FEZ, GF, EL und
+„In Bereitstellung“ angelegt.
+
+- **Neue Funktion**: Namen eintragen, z. B. `Melder` oder `Maschinist`.
+- **Umbenennen**: bei der Funktion auf **Umbenennen** klicken. Einsätze und Übungen behalten ihre
+  Funktion und zeigen den neuen Namen.
+- **Löschen**: nur solange kein Einsatz und keine Übung die Funktion hat. Die Tabelle zeigt, wie oft
+  jede Funktion vorkommt.
+- **AGT** und **In Bereitstellung** braucht Elite: AGT für den [Atemschutzpass](atemschutzpass.md)
+  und die Zeit unter Atemschutz, „In Bereitstellung“ für Einsätze ohne „eingesetzt“. Beide lassen
+  sich umbenennen, aber nicht löschen; der Atemschutzpass zählt auch nach dem Umbenennen richtig.
 
 ## Zeitplan und Wochenreport
 

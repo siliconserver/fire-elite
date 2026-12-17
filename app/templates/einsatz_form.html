@@ -56,7 +56,7 @@
   <label id="label-funktion">Funktion
     <select name="funktion" id="f-funktion">
       {% for f in funktion_options %}
-      <option value="{{ f.value }}" {{ "selected" if einsatz and einsatz.funktion == f }}>{{ f.value }}</option>
+      <option value="{{ f.name }}"{% if f.kennung %} data-kennung="{{ f.kennung }}"{% endif %} {{ "selected" if einsatz and einsatz.funktion_id == f.id }}>{{ f.name }}</option>
       {% endfor %}
     </select>
   </label>
@@ -124,6 +124,7 @@
   var einsatzmittel = document.getElementById("f-einsatzmittel");
   var labelEinsatzmittel = document.getElementById("label-einsatzmittel");
   var bereitstellungOption = einsatzmittel.querySelector("option[data-bereitstellung]");
+  var funktionBereitstellung = funktion.querySelector('option[data-kennung="bereitstellung"]');
 
   function setDisabled(label, input, disabled) {
     label.classList.toggle("field-disabled", disabled);
@@ -133,10 +134,14 @@
   function applyEingesetzt() {
     var on = eingesetzt.checked;
     setDisabled(labelFunktion, funktion, !on);
-    if (!on) {
-      funktion.value = "In Bereitstellung";
-    } else if (funktion.value === "In Bereitstellung") {
-      funktion.value = "TM";
+    if (funktionBereitstellung) {
+      funktionBereitstellung.hidden = on;
+      if (!on) {
+        funktionBereitstellung.selected = true;
+      } else if (funktionBereitstellung.selected) {
+        var erste = funktion.querySelector("option:not([data-kennung=bereitstellung])");
+        if (erste) erste.selected = true;
+      }
     }
     setDisabled(labelEinsatzmittel, einsatzmittel, !on);
     if (bereitstellungOption) {
@@ -151,7 +156,8 @@
   }
 
   function applyFunktion() {
-    var isAgt = eingesetzt.checked && funktion.value === "AGT";
+    var gewaehlt = funktion.options[funktion.selectedIndex];
+    var isAgt = eingesetzt.checked && !!gewaehlt && gewaehlt.dataset.kennung === "agt";
     setDisabled(labelAngeschnauft, angeschnauft, !isAgt);
     if (!isAgt) {
       angeschnauft.checked = false;

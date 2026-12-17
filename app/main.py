@@ -124,6 +124,10 @@ MESSAGES = {
     "bild_deleted": "Bild wurde gelöscht.",
     "fahrzeug_created": "Einsatzmittel wurde angelegt.",
     "fahrzeug_deleted": "Einsatzmittel wurde gelöscht.",
+    "fahrzeug_renamed": "Einsatzmittel wurde umbenannt.",
+    "funktion_created": "Funktion wurde angelegt.",
+    "funktion_renamed": "Funktion wurde umbenannt.",
+    "funktion_deleted": "Funktion wurde gelöscht.",
     "schedule_ok": "Zeitplan gespeichert.",
     "email_ok": "E-Mail-Einstellungen gespeichert.",
     "weekly_ok": "Wochenreport wurde verschickt.",
@@ -961,7 +965,7 @@ def _einsatz_form_context(request: Request, user, db: Session, einsatz=None):
         "bereitstellung_name": models.BEREITSTELLUNG_EINSATZMITTEL,
         "alarmierungen": crud.distinct_alarmierungen(db),
         "art_options": list(models.Art),
-        "funktion_options": list(models.Funktion),
+        "funktion_options": crud.list_funktionen(db),
         "agt_options": list(models.AgtGeraet),
     }
 
@@ -978,7 +982,7 @@ def einsaetze_list(request: Request, db: Session = Depends(get_db)):
         "gesamt": db.query(func.count(models.Einsatz.id)).scalar() if f.aktiv else len(einsaetze),
         "jahre": suche.jahre(db, models.Einsatz.start),
         "arten": [a.value for a in models.Art],
-        "funktionen": [x.value for x in models.Funktion],
+        "funktionen": [x.name for x in crud.list_funktionen(db)],
         "fahrzeuge": db.query(models.Einsatzmittel).order_by(models.Einsatzmittel.name).all(),
     })
 
@@ -1029,6 +1033,8 @@ async def einsaetze_import(request: Request, file: UploadFile = File(...), db: S
     msg = f"{result['imported']} Einsätze importiert."
     if result["created_einsatzmittel"]:
         msg += f" Neue Einsatzmittel angelegt: {', '.join(result['created_einsatzmittel'])}."
+    if result.get("created_funktionen"):
+        msg += f" Neue Funktionen angelegt: {', '.join(result['created_funktionen'])}."
     request.session["flash"] = msg
     return RedirectResponse("/einsaetze", status_code=303)
 
@@ -1075,7 +1081,7 @@ def einsatz_new(
         ende=_parse_local_dt(ende),
         ort=ort.strip(),
         art=models.Art(art),
-        funktion=models.Funktion(funktion),
+        funktion=crud.funktion_by_name(db, funktion),
         eingesetzt=bool(eingesetzt),
         alarmierung=alarmierung.strip(),
         bemerkungen=bemerkungen,
@@ -1227,7 +1233,7 @@ def einsatz_edit(
         ende=_parse_local_dt(ende),
         ort=ort.strip(),
         art=models.Art(art),
-        funktion=models.Funktion(funktion),
+        funktion=crud.funktion_by_name(db, funktion),
         eingesetzt=bool(eingesetzt),
         alarmierung=alarmierung.strip(),
         bemerkungen=bemerkungen,
@@ -1371,24 +1377,25 @@ def _uebung_or_404(db: Session, uebung_id: int):
     return u
 
 
-def _uebung_form_context(request: Request, user, uebung=None):
+def _uebung_form_context(request: Request, user, db: Session, uebung=None):
     return {
         "request": request,
         "user": user,
         "uebung": uebung,
         "arten": models.UEBUNG_ARTEN,
-        "funktion_options": [f for f in models.Funktion if f != models.Funktion.in_bereitstellung],
+        "funktion_options": crud.list_funktionen(db, mit_bereitstellung=False),
         "agt_options": list(models.AgtGeraet),
     }
 
 
-def _apply_uebung_form(u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung):
+def _apply_uebung_form(db, u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung):
     u.start = _parse_local_dt(start)
     u.ende = max(_parse_local_dt(ende), u.start)
     u.thema = thema.strip()[:255] or "Übung"
     u.art = art if art in models.UEBUNG_ARTEN else "sonstiges"
     u.ort = ort.strip()[:255] or None
-    u.funktion = models.Funktion(funktion) if funktion in {f.value for f in models.Funktion} else None
+    f = crud.funktion_by_name(db, funktion)
+    u.funktion = f if f and not f.is_bereitstellung else None
     u.angeschnauft = bool(angeschnauft)
     u.agt = models.AgtGeraet(agt) if u.angeschnauft and agt in {g.value for g in models.AgtGeraet} else None
     u.agt_dauer_min = _parse_minutes(agt_dauer_min) if u.angeschnauft else None
@@ -1408,7 +1415,7 @@ def uebungen_list(request: Request, db: Session = Depends(get_db)):
         "gesamt": db.query(func.count(models.Uebung.id)).scalar() if f.aktiv else len(rows),
         "jahre": suche.jahre(db, models.Uebung.start),
         "arten": models.UEBUNG_ARTEN,
-        "funktionen": [x.value for x in models.Funktion],
+        "funktionen": [x.name for x in crud.list_funktionen(db, mit_bereitstellung=False)],
     })
 
 
@@ -1492,7 +1499,7 @@ def uebung_new_form(request: Request, db: Session = Depends(get_db)):
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
-    return render("uebung_form.html", _uebung_form_context(request, user))
+    return render("uebung_form.html", _uebung_form_context(request, user, db))
 
 
 @app.post("/uebungen/new")
@@ -1515,7 +1522,7 @@ def uebung_new(
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
     u = models.Uebung()
-    _apply_uebung_form(u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung)
+    _apply_uebung_form(db, u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung)
     db.add(u)
     db.commit()
     return RedirectResponse(f"/uebungen/{u.id}?msg=uebung_created", status_code=303)
@@ -1546,7 +1553,7 @@ def uebung_edit_form(uebung_id: int, request: Request, db: Session = Depends(get
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
     return render(
-        "uebung_form.html", _uebung_form_context(request, user, _uebung_or_404(db, uebung_id))
+        "uebung_form.html", _uebung_form_context(request, user, db, _uebung_or_404(db, uebung_id))
     )
 
 
@@ -1571,7 +1578,7 @@ def uebung_edit(
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
     u = _uebung_or_404(db, uebung_id)
-    _apply_uebung_form(u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung)
+    _apply_uebung_form(db, u, start, ende, thema, art, ort, funktion, angeschnauft, agt, agt_dauer_min, bemerkung)
     db.commit()
     return RedirectResponse(f"/uebungen/{u.id}?msg=uebung_updated", status_code=303)
 
@@ -2033,17 +2040,10 @@ def settings_bundesland(request: Request, bundesland: str = Form(""), db: Sessio
 
 # ----------------------------------------------------------- Fahrzeuge ----
 
-@app.get("/fahrzeuge", response_class=HTMLResponse)
-def fahrzeuge_list(request: Request, db: Session = Depends(get_db)):
-    user = current_user(request, db)
-    if not user:
-        return RedirectResponse("/login", status_code=303)
-    fahrzeuge = crud.list_einsatzmittel(db)
-    counts = crud.einsatzmittel_usage_counts(db)
-    return render(
-        "fahrzeuge_list.html",
-        {"request": request, "user": user, "fahrzeuge": fahrzeuge, "counts": counts},
-    )
+@app.get("/fahrzeuge")
+def fahrzeuge_list(request: Request):
+    """Fahrzeuge stehen seit 1.36 unter Einstellungen → Fahrzeuge."""
+    return RedirectResponse("/settings/fahrzeuge", status_code=303)
 
 
 @app.post("/fahrzeuge/new")
@@ -2056,8 +2056,24 @@ def fahrzeug_new(request: Request, name: str = Form(...), db: Session = Depends(
         crud.create_einsatzmittel(db, name)
     except ValueError as exc:
         request.session["flash"] = str(exc)
-        return RedirectResponse("/fahrzeuge", status_code=303)
-    return RedirectResponse("/fahrzeuge?msg=fahrzeug_created", status_code=303)
+        return RedirectResponse("/settings/fahrzeuge", status_code=303)
+    return RedirectResponse("/settings/fahrzeuge?msg=fahrzeug_created", status_code=303)
+
+
+@app.post("/fahrzeuge/{einsatzmittel_id}/rename")
+def fahrzeug_rename(einsatzmittel_id: int, request: Request, name: str = Form(...),
+                    db: Session = Depends(get_db)):
+    """Fahrzeug umbenennen (Issue #73)."""
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    try:
+        crud.rename_einsatzmittel(db, einsatzmittel_id, name)
+    except ValueError as exc:
+        request.session["flash"] = str(exc)
+        return RedirectResponse("/settings/fahrzeuge", status_code=303)
+    return RedirectResponse("/settings/fahrzeuge?msg=fahrzeug_renamed", status_code=303)
 
 
 @app.post("/fahrzeuge/{einsatzmittel_id}/delete")
@@ -2070,35 +2086,105 @@ def fahrzeug_delete(einsatzmittel_id: int, request: Request, db: Session = Depen
         crud.delete_einsatzmittel(db, einsatzmittel_id)
     except ValueError as exc:
         request.session["flash"] = str(exc)
-        return RedirectResponse("/fahrzeuge", status_code=303)
-    return RedirectResponse("/fahrzeuge?msg=fahrzeug_deleted", status_code=303)
+        return RedirectResponse("/settings/fahrzeuge", status_code=303)
+    return RedirectResponse("/settings/fahrzeuge?msg=fahrzeug_deleted", status_code=303)
+
+
+# ------------------------------------------------ Funktionen (Issue #72) ----
+
+def _funktion_aktion(request: Request, db: Session, aktion, msg: str):
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    require_admin(user)
+    try:
+        aktion()
+    except ValueError as exc:
+        db.rollback()
+        request.session["flash"] = str(exc)
+        return RedirectResponse("/settings/funktionen", status_code=303)
+    return RedirectResponse(f"/settings/funktionen?msg={msg}", status_code=303)
+
+
+@app.post("/settings/funktionen/new")
+def funktion_new(request: Request, name: str = Form(...), db: Session = Depends(get_db)):
+    return _funktion_aktion(request, db, lambda: crud.create_funktion(db, name), "funktion_created")
+
+
+@app.post("/settings/funktionen/{funktion_id}/rename")
+def funktion_rename(funktion_id: int, request: Request, name: str = Form(...),
+                    db: Session = Depends(get_db)):
+    return _funktion_aktion(request, db, lambda: crud.rename_funktion(db, funktion_id, name),
+                            "funktion_renamed")
+
+
+@app.post("/settings/funktionen/{funktion_id}/delete")
+def funktion_delete(funktion_id: int, request: Request, db: Session = Depends(get_db)):
+    return _funktion_aktion(request, db, lambda: crud.delete_funktion(db, funktion_id),
+                            "funktion_deleted")
 
 
 # ----------------------------------------------------------- Settings ----
 
-@app.get("/settings", response_class=HTMLResponse)
-def settings_page(request: Request, db: Session = Depends(get_db)):
+# Unterseiten der Einstellungen (1.36): Schlüssel, Titel
+SETTINGS_BEREICHE = (
+    ("allgemein", "Allgemein"),
+    ("funktionen", "Funktionen"),
+    ("fahrzeuge", "Fahrzeuge"),
+    ("benutzer", "Benutzer"),
+    ("sicherung", "Datensicherung & Export"),
+)
+
+
+def _settings_page(request: Request, db: Session, bereich: str):
     user = current_user(request, db)
     if not user:
         return RedirectResponse("/login", status_code=303)
     require_admin(user)
 
-    settings = crud.get_settings(db)
-    users = db.query(models.User).order_by(models.User.username).all()
+    ctx = {
+        "request": request,
+        "user": user,
+        "bereich": bereich,
+        "bereiche": SETTINGS_BEREICHE,
+        "tenant": db.get(models.Tenant, user.tenant_id),
+    }
+    if bereich == "allgemein":
+        ctx.update(settings=crud.get_settings(db), weekdays=crud.WEEKDAYS,
+                   channels=notifier.CHANNELS.values(), bundeslaender=personalakte.BUNDESLAENDER)
+    elif bereich == "funktionen":
+        ctx.update(funktionen=crud.list_funktionen(db), funktion_counts=crud.funktion_usage_counts(db))
+    elif bereich == "fahrzeuge":
+        ctx.update(fahrzeuge=crud.list_einsatzmittel(db), counts=crud.einsatzmittel_usage_counts(db),
+                   bereitstellung_name=models.BEREITSTELLUNG_EINSATZMITTEL)
+    elif bereich == "benutzer":
+        ctx.update(users=db.query(models.User).order_by(models.User.username).all())
+    return render("settings.html", ctx)
 
-    return render(
-        "settings.html",
-        {
-            "request": request,
-            "user": user,
-            "settings": settings,
-            "users": users,
-            "tenant": db.get(models.Tenant, user.tenant_id),
-            "weekdays": crud.WEEKDAYS,
-            "channels": notifier.CHANNELS.values(),
-            "bundeslaender": personalakte.BUNDESLAENDER,
-        },
-    )
+
+@app.get("/settings", response_class=HTMLResponse)
+def settings_page(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "allgemein")
+
+
+@app.get("/settings/funktionen", response_class=HTMLResponse)
+def settings_funktionen(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "funktionen")
+
+
+@app.get("/settings/fahrzeuge", response_class=HTMLResponse)
+def settings_fahrzeuge(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "fahrzeuge")
+
+
+@app.get("/settings/benutzer", response_class=HTMLResponse)
+def settings_benutzer(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "benutzer")
+
+
+@app.get("/settings/sicherung", response_class=HTMLResponse)
+def settings_sicherung(request: Request, db: Session = Depends(get_db)):
+    return _settings_page(request, db, "sicherung")
 
 
 @app.post("/settings/schedule")
@@ -2174,10 +2260,10 @@ def settings_user_new(
         username = crud.check_username(db, username)
     except ValueError as exc:
         request.session["flash"] = str(exc)
-        return RedirectResponse("/settings#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer", status_code=303)
     normalized_phone = notifier.normalize_phone(phone)
     if normalized_phone is None:
-        return RedirectResponse("/settings?msg=phone_invalid#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer?msg=phone_invalid", status_code=303)
 
     role_enum = models.Role.admin if role == "admin" else models.Role.viewer
     new_user = models.User(
@@ -2188,7 +2274,7 @@ def settings_user_new(
     )
     db.add(new_user)
     db.commit()
-    return RedirectResponse("/settings?msg=user_created#benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=user_created", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/username")
@@ -2211,8 +2297,8 @@ def settings_user_username(
     except ValueError as exc:
         db.rollback()
         request.session["flash"] = str(exc)
-        return RedirectResponse("/settings#benutzer", status_code=303)
-    return RedirectResponse("/settings?msg=username_updated#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=username_updated", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/role")
@@ -2231,7 +2317,7 @@ def settings_user_role(
     if not target:
         raise HTTPException(404, "Nicht gefunden")
     if target.id == user.id:
-        return RedirectResponse("/settings?msg=user_role_self#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer?msg=user_role_self", status_code=303)
 
     role_enum = models.Role.admin if role == "admin" else models.Role.viewer
     if target.role == models.Role.admin and role_enum == models.Role.viewer:
@@ -2241,11 +2327,11 @@ def settings_user_role(
             .count()
         )
         if remaining_admins == 0:
-            return RedirectResponse("/settings?msg=user_last_admin#benutzer", status_code=303)
+            return RedirectResponse("/settings/benutzer?msg=user_last_admin", status_code=303)
 
     target.role = role_enum
     db.commit()
-    return RedirectResponse("/settings?msg=user_role_updated#benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=user_role_updated", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/phone")
@@ -2265,10 +2351,10 @@ def settings_user_phone(
         raise HTTPException(404, "Nicht gefunden")
     normalized = notifier.normalize_phone(phone)
     if normalized is None:
-        return RedirectResponse("/settings?msg=phone_invalid#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer?msg=phone_invalid", status_code=303)
     target.phone = normalized or None
     db.commit()
-    return RedirectResponse("/settings?msg=phone_updated#benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=phone_updated", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/delete")
@@ -2282,7 +2368,7 @@ def settings_user_delete(user_id: int, request: Request, db: Session = Depends(g
     if not target:
         raise HTTPException(404, "Nicht gefunden")
     if target.id == user.id:
-        return RedirectResponse("/settings?msg=user_self#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer?msg=user_self", status_code=303)
 
     remaining_admins = (
         db.query(models.User)
@@ -2290,11 +2376,11 @@ def settings_user_delete(user_id: int, request: Request, db: Session = Depends(g
         .count()
     )
     if target.role == models.Role.admin and remaining_admins == 0:
-        return RedirectResponse("/settings?msg=user_last_admin#benutzer", status_code=303)
+        return RedirectResponse("/settings/benutzer?msg=user_last_admin", status_code=303)
 
     db.delete(target)
     db.commit()
-    return RedirectResponse("/settings?msg=user_deleted#benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=user_deleted", status_code=303)
 
 
 @app.post("/settings/users/{user_id}/2fa/disable")
@@ -2311,7 +2397,7 @@ def settings_user_2fa_disable(user_id: int, request: Request, db: Session = Depe
     target.totp_secret = None
     target.totp_enabled = False
     db.commit()
-    return RedirectResponse("/settings?msg=totp_disabled#benutzer", status_code=303)
+    return RedirectResponse("/settings/benutzer?msg=totp_disabled", status_code=303)
 
 
 # ----------------------------------- Datensicherung des Mandanten (#27) ---

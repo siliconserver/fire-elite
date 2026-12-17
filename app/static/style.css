@@ -402,6 +402,8 @@ code {
 }
 .settings-nav a { color: var(--text-muted); font-size: 0.9rem; }
 .settings-nav a:hover { color: var(--accent); }
+.settings-nav a.active { color: var(--accent); font-weight: 600; text-decoration: none;
+  box-shadow: inset 0 -2px 0 var(--accent); padding-bottom: 0.3rem; }
 
 /* Dashboard Zeitraum-Picker */
 .range-picker {
@@ -707,3 +709,8 @@ td.row-actions { white-space: nowrap; }
 td.row-actions form { display: inline; margin-left: 0.6rem; }
 tr.edit-row > td { background: var(--bg); padding: 0.8rem; }
 tr.edit-row .actions { display: flex; gap: 0.5rem; }
+
+/* Umbenennen + Löschen nebeneinander in der Aktionsspalte (1.36) */
+td.row-actions { white-space: nowrap; text-align: right; }
+td.row-actions > * + * { margin-left: 0.4rem; }
+.inline-form[hidden] { display: none; }

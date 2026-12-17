@@ -27,7 +27,7 @@
     <select name="funktion" id="f-funktion">
       <option value="">—</option>
       {% for f in funktion_options %}
-      <option value="{{ f.value }}" {{ "selected" if uebung and uebung.funktion == f }}>{{ f.value }}</option>
+      <option value="{{ f.name }}"{% if f.kennung %} data-kennung="{{ f.kennung }}"{% endif %} {{ "selected" if uebung and uebung.funktion_id == f.id }}>{{ f.name }}</option>
       {% endfor %}
     </select>
   </label>
@@ -47,7 +47,8 @@
     <input type="number" name="agt_dauer_min" min="1" max="1439" inputmode="numeric"
            value="{{ uebung.agt_dauer_min if uebung and uebung.agt_dauer_min else '' }}">
   </label>
-  <p class="muted small full" id="agt-hint">Mit Funktion AGT und „angeschnauft“ zählt die Übung im Atemschutzpass als Einsatzübung.</p>
+  {% set agt_funktion = funktion_options|selectattr("kennung", "equalto", "agt")|first %}
+  <p class="muted small full" id="agt-hint">Mit Funktion {{ agt_funktion.name if agt_funktion else "AGT" }} und „angeschnauft“ zählt die Übung im Atemschutzpass als Einsatzübung.</p>
   <label class="full">Bemerkung
     <textarea name="bemerkung" rows="4">{{ uebung.bemerkung if uebung and uebung.bemerkung else '' }}</textarea>
   </label>

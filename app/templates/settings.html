@@ -3,14 +3,13 @@
 {% block content %}
 <h1>Einstellungen{% if tenant %} <span class="count">{{ tenant.name }}</span>{% endif %}</h1>
 
-<div class="settings-nav">
-  <a href="#zeitplan">Zeitplan</a>
-  <a href="#email">E-Mail-Texte</a>
-  <a href="#benutzer">Benutzerverwaltung</a>
-  <a href="#sicherung">Datensicherung &amp; Export</a>
-</div>
+<nav class="settings-nav">
+  {% for key, label in bereiche %}
+  <a href="{{ '/settings' if key == 'allgemein' else '/settings/' ~ key }}"{% if key == bereich %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
 
-<!-- ============ ZEITPLAN ============ -->
+{% if bereich == "allgemein" %}
 <section id="bundesland" class="panel full-panel">
   <h2>Bundesland</h2>
   <p class="muted">Bestimmt, welche Dienstgrade, Funktionen und Ehrenzeichen die Personalakte vorschlägt.</p>
@@ -49,7 +48,6 @@
   </form>
 </section>
 
-<!-- ============ E-MAIL ============ -->
 <section id="email" class="panel full-panel">
   <h2>E-Mail-Texte &amp; Empfänger</h2>
   <form method="post" action="/settings/email-texts" class="form-grid">
@@ -78,8 +76,100 @@
     <button type="submit" class="btn-secondary">Wochenreport jetzt zum Testen versenden</button>
   </form>
 </section>
+{% elif bereich == "funktionen" %}
+<section id="funktionen" class="panel full-panel">
+  <h2>Funktionen</h2>
+  <p class="muted">Auswahl „Funktion“ bei Einsätzen und Übungen. Löschen geht nur, solange kein Einsatz und keine Übung die Funktion hat. AGT und „In Bereitstellung“ braucht Elite für den Atemschutzpass und für Einsätze ohne „eingesetzt“; sie lassen sich umbenennen, aber nicht löschen.</p>
+  <div class="table-wrap">
+  <table class="data-table" style="margin-bottom:1.2rem;">
+    <thead><tr><th>Name</th><th>Einsätze</th><th>Übungen</th><th></th></tr></thead>
+    <tbody>
+    {% for f in funktionen %}
+      {% set n = funktion_counts.get(f.id, (0, 0)) %}
+      <tr>
+        <td>{{ f.name }}{% if f.is_agt %} <span class="muted">(Atemschutz)</span>{% elif f.is_bereitstellung %} <span class="muted">(nicht eingesetzt)</span>{% endif %}
+          <form method="post" action="/settings/funktionen/{{ f.id }}/rename" class="inline-form" id="rename-funktion-{{ f.id }}" hidden>
+            <input type="text" name="name" value="{{ f.name }}" required maxlength="64" autocomplete="off">
+            <button type="submit" class="btn-secondary">Speichern</button>
+          </form>
+        </td>
+        <td>{{ n[0] }}</td>
+        <td>{{ n[1] }}</td>
+        <td class="row-actions">
+          <button type="button" class="btn-secondary" data-rename="rename-funktion-{{ f.id }}">Umbenennen</button>
+          {% if not f.kennung and n[0] == 0 and n[1] == 0 %}
+          <form method="post" action="/settings/funktionen/{{ f.id }}/delete" style="display:inline;" onsubmit="return confirm('Funktion „{{ f.name }}“ wirklich löschen?');">
+            <button type="submit" class="btn-secondary">Löschen</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <h3>Neue Funktion</h3>
+  <form method="post" action="/settings/funktionen/new" class="form-grid">
+    <label>Name<input type="text" name="name" required maxlength="64" placeholder="z. B. Melder" autocomplete="off"></label>
+    <div class="full actions">
+      <button type="submit" class="btn">+ Neue Funktion</button>
+    </div>
+  </form>
+</section>
+{% elif bereich == "fahrzeuge" %}
+<section id="fahrzeuge" class="panel full-panel">
+<h2>Fahrzeuge / Einsatzmittel <span class="count">{{ fahrzeuge|length }}</span></h2>
+<p class="muted">Ein Fahrzeug lässt sich umbenennen; die Einsätze zeigen danach den neuen Namen. Löschen geht nur, solange kein Einsatz das Fahrzeug hat.</p>
 
-<!-- ============ BENUTZER ============ -->
+<div class="table-wrap">
+<table class="data-table">
+  <thead><tr><th>Name</th><th>Einsätze</th>{% if user.role.value == "admin" %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for f in fahrzeuge %}
+    <tr>
+      <td>{{ f.name }}
+        {% if user.role.value == "admin" and f.name != bereitstellung_name %}
+        <form method="post" action="/fahrzeuge/{{ f.id }}/rename" class="inline-form" id="rename-fahrzeug-{{ f.id }}" hidden>
+          <input type="text" name="name" value="{{ f.name }}" required maxlength="64" autocomplete="off">
+          <button type="submit" class="btn-secondary">Speichern</button>
+        </form>
+        {% endif %}
+      </td>
+      <td>{{ counts.get(f.id, 0) }}</td>
+      {% if user.role.value == "admin" %}
+      <td class="row-actions">
+        {% if f.name != bereitstellung_name %}
+        <button type="button" class="btn-secondary" data-rename="rename-fahrzeug-{{ f.id }}">Umbenennen</button>
+        {% endif %}
+        {% if f.name != bereitstellung_name and not counts.get(f.id, 0) %}
+        <form method="post" action="/fahrzeuge/{{ f.id }}/delete" style="display:inline"
+              onsubmit="return confirm('Einsatzmittel „{{ f.name }}“ wirklich löschen?');">
+          <button type="submit" class="btn-secondary">Löschen</button>
+        </form>
+        {% endif %}
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">Noch keine Einsatzmittel angelegt.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if user.role.value == "admin" %}
+<div id="neu">
+  <h3>Neues Einsatzmittel</h3>
+  <form method="post" action="/fahrzeuge/new" class="form-grid">
+    <label>Name<input type="text" name="name" required autofocus placeholder="z. B. HLF20"></label>
+    <div class="full actions">
+      <button type="submit" class="btn">Anlegen</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+</section>
+{% elif bereich == "benutzer" %}
 <section id="benutzer" class="panel full-panel">
   <h2>Benutzerverwaltung</h2>
   <div class="table-wrap">
@@ -149,8 +239,7 @@
     </div>
   </form>
 </section>
-
-<!-- ============ DATENSICHERUNG ============ -->
+{% elif bereich == "sicherung" %}
 <section id="sicherung" class="panel full-panel">
   <h2>Datensicherung und Export</h2>
   <p class="muted">
@@ -165,4 +254,5 @@
     <a href="/settings/bilder.tar.gz" class="btn-secondary">Nur Bilder als tar.gz</a>
   </div>
 </section>
+{% endif %}
 {% endblock %}

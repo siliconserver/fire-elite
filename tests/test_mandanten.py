@@ -60,7 +60,7 @@ def test_anderer_mandant_sieht_nichts(client, make_tenant):
 
 def test_seiten_laden(logged_in):
     for path in ("/", "/einsaetze", "/uebungen", "/statistiken", "/karte", "/personalakte",
-                 "/atemschutz", "/fahrzeuge", "/settings", "/profile", "/about", "/jahresrueckblick"):
+                 "/atemschutz", "/settings/fahrzeuge", "/settings", "/profile", "/about", "/jahresrueckblick"):
         r = logged_in.get(path)
         assert r.status_code == 200, path
 

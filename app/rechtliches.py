@@ -213,6 +213,7 @@ DOKU_SEITEN = [
     ("/personalakte", "benutzer/personalakte/"),
     ("/atemschutz", "benutzer/atemschutzpass/"),
     ("/fahrzeuge", "benutzer/fahrzeuge/"),
+    ("/settings/fahrzeuge", "benutzer/fahrzeuge/"),
     ("/settings", "benutzer/einstellungen/"),
     ("/profile", "benutzer/profil/"),
     ("/about", "benutzer/ueber-elite/"),

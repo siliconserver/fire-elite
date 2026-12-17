@@ -23,7 +23,7 @@ from database import SessionLocal
 TENANT_MODELS = (
     models.Einsatz, models.Einsatzmittel, models.Settings, models.User,
     models.AtemschutzPass, models.AtemschutzEintrag,
-    models.Personalakte, models.AkteEintrag, models.Uebung,
+    models.Personalakte, models.AkteEintrag, models.Uebung, models.Funktion,
 )
 _NO_TENANT = -1  # gibt es nie: ohne Mandant keine Treffer
 

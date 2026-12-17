@@ -57,7 +57,7 @@
       <td class="hide-sm">{{ u.art_label }}</td>
       <td class="hide-sm">{{ format_duration((u.ende - u.start).total_seconds()) }}</td>
       <td class="wrap hide-sm">{{ u.ort or "—" }}</td>
-      <td class="hide-sm">{{ u.funktion.value if u.funktion else "—" }}</td>
+      <td class="hide-sm">{{ u.funktion.name if u.funktion else "—" }}</td>
       <td class="hide-sm">{% if u.angeschnauft %}{{ u.agt.value if u.agt else "ja" }}{% if u.agt_dauer_min %} · {{ u.agt_dauer_min }} min{% endif %}{% else %}—{% endif %}</td>
     </tr>
   {% else %}

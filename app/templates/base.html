@@ -41,7 +41,6 @@
     <a href="/uebungen">Übungen</a>
     <a href="/personalakte">Personalakte</a>
     <a href="/atemschutz">Atemschutz</a>
-    <a href="/fahrzeuge">Fahrzeuge</a>
     {% if user.role.value == "admin" %}
     <a href="/settings">Einstellungen</a>
     {% endif %}
@@ -108,6 +107,18 @@ document.querySelectorAll(".nav-dropdown").forEach(function (dropdown) {
       if (d !== dropdown) d.classList.remove("open");
     });
     dropdown.classList.toggle("open");
+  });
+});
+// „Umbenennen“-Knopf: blendet das Formular mit dem neuen Namen ein und aus
+document.querySelectorAll("[data-rename]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var form = document.getElementById(btn.dataset.rename);
+    if (!form) return;
+    form.hidden = !form.hidden;
+    if (!form.hidden) {
+      var input = form.querySelector("input[name=name]");
+      if (input) { input.focus(); input.select(); }
+    }
   });
 });
 document.addEventListener("click", function (e) {
